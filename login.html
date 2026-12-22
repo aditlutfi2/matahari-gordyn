@@ -34,17 +34,20 @@
 body{margin:0;font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);background:var(--surface);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:none;box-shadow:var(--focus)}
-.masuk{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.gambar{background:var(--hero);color:#ecfdf5;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;overflow:hidden}
-.gambar p{font-size:22px;font-family:var(--font-h);font-weight:600;margin:0;max-width:16em;line-height:1.35;text-wrap:balance}
-.merek{display:flex;flex-direction:column;align-items:flex-start;gap:22px}.logo{width:84px;height:84px;flex:none;display:block;border-radius:20px}
-.mg-kiri{transform-origin:11px 15px;animation:buka 1.1s cubic-bezier(.22,.8,.3,1) .15s backwards}.mg-kanan{transform-origin:53px 15px;animation:buka 1.1s cubic-bezier(.22,.8,.3,1) .15s backwards}.mg-surya{animation:terbit 1s cubic-bezier(.22,.8,.3,1) .4s backwards}
-@keyframes buka{from{transform:scaleX(2)}}@keyframes terbit{from{transform:translateY(14px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.mg-kiri,.mg-kanan,.mg-surya{animation:none}}
-.barisan{display:flex;flex-wrap:wrap;gap:14px 12px;color:#34d399;max-width:520px}
-.isi{display:grid;place-items:center;padding:32px 24px}
+.masuk{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;background:#f6f5f2}
+.gambar{position:relative;z-index:1;color:#fff;padding:56px clamp(32px,4.5vw,72px);display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+.kain{position:absolute;inset:0;background:#0f3327;box-shadow:10px 0 34px rgba(15,42,34,.28);transform-origin:0 0;animation:buka 1.35s cubic-bezier(.6,.02,.16,1) backwards}
+.kain canvas{width:100%;height:100%;display:block}
+.kain::after{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(#f4b942,#b8741a)}
+.merek{position:absolute;left:clamp(32px,4.5vw,72px);right:clamp(32px,4.5vw,72px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:clamp(16px,2vw,30px)}
+.merek img{display:block;height:auto;min-width:0}.merek .sh{width:clamp(150px,16vw,232px)}.merek .mg{width:clamp(136px,14.5vw,206px);margin-top:-2.2%}
+.merek svg{width:16px;height:16px;flex:none;color:#fff;opacity:.75}
+.slogan{position:relative;margin:0;font-size:clamp(16px,1.35vw,19px);line-height:1.4;color:#e7f3ee}.slogan b{font-weight:700;color:#fff}
+@keyframes buka{from{transform:scaleX(2.05)}}
+.isi{display:grid;place-items:center;padding:40px 24px}
 form{width:min(380px,100%);display:flex;flex-direction:column;gap:18px}
-h1{font-family:var(--font-h);font-size:28px;letter-spacing:-.01em;margin:0 0 6px}
+h1{font-family:var(--font-h);font-size:27px;line-height:1.25;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.ket{margin:-8px 0 8px;color:var(--muted);font-size:16px}
 label{display:flex;flex-direction:column;gap:6px;font-weight:600}
 input{min-height:46px;padding:8px 14px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);width:100%;font-weight:400}
 input:focus{outline:none;border-color:var(--brand);box-shadow:var(--focus)}
@@ -53,14 +56,20 @@ input:focus{outline:none;border-color:var(--brand);box-shadow:var(--focus)}
 .pesan{margin:0;min-height:22px;font-weight:600;color:var(--danger)}.pesan.info{color:var(--muted);font-weight:400}
 .btn{min-height:46px;padding:8px 18px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
 .btn:hover{background:var(--brand-strong)}.btn:disabled{opacity:.6;cursor:default}
-@media (max-width:860px){.masuk{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gambar{padding:24px;gap:18px}.gambar p{font-size:18px}.merek{flex-direction:row;align-items:center;gap:14px}.logo{width:52px;height:52px;border-radius:13px}.barisan{flex-wrap:nowrap;max-width:none;overflow:hidden}.barisan svg{flex:none;width:20px;height:28px}.isi{place-items:start center;padding-top:36px}}
+@media (max-width:860px){.masuk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.gambar{padding:34px 24px 22px;gap:20px;justify-content:flex-start}.kain{animation-name:turun}.merek{position:relative;left:0;right:0;top:0;transform:none;gap:16px}.merek .sh{width:min(40vw,190px)}.merek .mg{width:min(35vw,166px)}.merek svg{width:13px;height:13px}.slogan{font-size:15px}.isi{place-items:start center;padding-top:34px}}
+@keyframes turun{from{transform:scaleY(5)}}
+@media (prefers-reduced-motion:reduce){.kain{animation:none}}
 </style>
 </head>
 <body>
 <main class="masuk">
-  <div class="gambar"><div class="merek"><svg class="logo" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="mg-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6b50"/><stop offset="1" stop-color="#0f2a22"/></linearGradient><linearGradient id="mg-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mg-l)"/><circle class="mg-surya" cx="32" cy="43" r="9" fill="#ecfdf5"/><g class="mg-kiri"><path d="M11 15h20.4C30.8 27.500 26 36 17.500 41c2.600 3.800 3.500 8 3.500 12H11z" fill="url(#mg-t)"/><path d="M11 15h9.500C20.200 26 17.800 34.500 13.800 41c1 3.800 1.400 8 1.400 12H11z" fill="#047857" opacity=".55"/></g><g class="mg-kanan"><path d="M53 15H32.600C33.200 27.500 38 36 46.500 41c-2.600 3.800-3.500 8-3.500 12h10z" fill="url(#mg-t)"/><path d="M53 15h-9.500c.3 11 2.700 19.500 6.700 26-1 3.800-1.400 8-1.400 12H53z" fill="#047857" opacity=".55"/></g><rect x="8" y="10.500" width="48" height="4.500" rx="2.250" fill="#d1fae5"/></svg><p>Monitoring Database Matahari Gordyn</p></div><div class="barisan" id="barisan" aria-hidden="true"></div></div>
+  <div class="gambar"><div class="kain"><canvas id="kain" aria-hidden="true"></canvas></div>
+    <div class="merek"><img class="sh" src="/logo-shelter.png" width="738" height="100" alt="Shelter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" role="img" aria-label="dan"><path d="M2 2l12 12M14 2L2 14"/></svg><img class="mg" src="/logo-matahari.png" width="400" height="195" alt="Matahari Gordyn"></div>
+    <p class="slogan" lang="en">Where <b>Human Capital &amp; Technology</b> Converge</p>
+  </div>
   <div class="isi"><form id="form" novalidate>
-    <h1>Masuk</h1>
+    <h1>Monitoring Database Matahari Gordyn</h1>
+    <p class="ket">Masuk untuk melihat data karyawan dan kontrak kerja.</p>
     <label>Username<input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label for="sandi">Password<span class="sandi"><input id="sandi" type="password" autocomplete="current-password" required><button type="button" id="lihat" aria-pressed="false">Lihat</button></span></label>
     <p class="pesan" id="pesan" role="alert"></p>
@@ -72,7 +81,22 @@ var $ = function (id) { return document.getElementById(id); }, KUNCI = { admin: 
 function simpan(peran, token) { sessionStorage.removeItem(KUNCI.admin); sessionStorage.removeItem(KUNCI.client); if (token) sessionStorage.setItem(KUNCI[peran], token); }
 function pesan(t, info) { $('pesan').textContent = t; $('pesan').className = 'pesan' + (info ? ' info' : ''); }
 function siap() { $('tombol').disabled = false; $('tombol').textContent = 'Masuk'; }
-$('barisan').innerHTML = new Array(37).join('<svg width="30" height="42" viewBox="0 0 20 28" fill="currentColor"><circle cx="10" cy="6" r="4.6"/><path d="M2 26v-6.5a7.4 7.4 0 0 1 7.4-7.2h1.2a7.4 7.4 0 0 1 7.4 7.2V26z"/></svg>');
+function gambarTirai(c, lebar, t, sentuh) {
+  var W = c.width, H = c.height, x = c.getContext('2d'), g = x.createImageData(W, H), d = g.data, n = lebar / 74, P = 2 * Math.PI, i, j, k = 0, u, v, f, s, l, a = [], b = [], e = [];
+  for (i = 0; i < W; i++) { u = i / W; a[i] = P * (u * n + 0.34 * Math.sin(u * 7.1 + 1) + 0.17 * Math.sin(u * 17.3)); b[i] = 0.75 * Math.sin(u * 9 + 2) + 0.34 * Math.sin(t * 0.55 + u * 5) + sentuh.kuat * 1.1 * Math.exp(-Math.pow((u - sentuh.x) / 0.13, 2)); e[i] = 0.66 + 0.34 * u; }
+  for (j = 0; j < H; j++) { v = j / H; s = 0.62 + 0.38 * Math.min(1, v * 5);
+    for (i = 0; i < W; i++) { f = a[i] + b[i] * v * (0.6 + 0.4 * v); l = Math.pow(0.5 + 0.5 * Math.sin(f), 0.8) * (0.42 + 0.58 * (0.5 + 0.5 * Math.cos(f + 0.5))) * e[i] * s; d[k++] = 7 + 27 * l; d[k++] = 29 + 92 * l; d[k++] = 22 + 70 * l; d[k++] = 255; } }
+  x.putImageData(g, 0, 0);
+}
+(function () {
+  var c = $('kain'), kotak = c.parentNode, diam = matchMedia('(prefers-reduced-motion: reduce)').matches, sentuh = { x: 0.5, kuat: 0 }, tuju = 0, akhir = 0;
+  function ukur() { c.width = Math.max(160, Math.round(kotak.offsetWidth / 3)); c.height = 48; gambarTirai(c, kotak.offsetWidth, akhir / 1000, sentuh); }
+  function jalan(w) { requestAnimationFrame(jalan); if (document.hidden || w - akhir < 40) return; akhir = w; sentuh.kuat += (tuju - sentuh.kuat) * 0.08; tuju *= 0.95; gambarTirai(c, kotak.offsetWidth, w / 1000, sentuh); }
+  ukur(); addEventListener('resize', ukur);
+  if (diam) return;
+  addEventListener('pointermove', function (e) { var u = e.clientX / kotak.offsetWidth; if (u > 1.05) return; sentuh.x += (u - sentuh.x) * 0.25; tuju = Math.max(-1, Math.min(1, tuju + e.movementX / 60)); });
+  requestAnimationFrame(jalan);
+})();
 $('lihat').addEventListener('click', function () { var i = $('sandi'), buka = i.type === 'password'; i.type = buka ? 'text' : 'password'; this.textContent = buka ? 'Sembunyikan' : 'Lihat'; this.setAttribute('aria-pressed', buka); i.focus(); });
 $('form').addEventListener('submit', function (e) {
   e.preventDefault();
