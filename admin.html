@@ -388,11 +388,11 @@ button.pil:hover{border-color:var(--brand)}
 .tirai-surya{top:22%;margin:0 auto;width:clamp(120px,17vw,230px);aspect-ratio:1;border-radius:50%;background:#f4b942;transform:translateY(125%)}
 .tirai-luar svg{bottom:0;width:100%;height:42%}
 .tirai-kusen{inset:0;background:linear-gradient(#f6f5f2,#f6f5f2) 33.3% 0/10px 100% no-repeat,linear-gradient(#f6f5f2,#f6f5f2) 66.6% 0/10px 100% no-repeat,linear-gradient(#f6f5f2,#f6f5f2) 0 64%/100% 10px no-repeat}
-.tirai-kaki{position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px clamp(24px,4.5vw,72px) calc(22px + env(safe-area-inset-bottom));background:#0f2a22;transition:transform .5s ease-in}
-.tirai-kaki p{margin:0;font-size:18px;font-weight:600}.tirai-kaki b{font-family:var(--font-h);font-size:40px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
-.tirai-jalur{position:absolute;left:0;right:0;top:0;height:6px;background:#24483c}.tirai-jalur i{display:block;height:100%;background:#f4b942;transform:scaleX(0);transform-origin:0 0}
+.tirai-kaki{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(20px,4.5vw,72px) calc(8px + env(safe-area-inset-bottom));background:#0f2a22;transition:transform .5s ease-in}
+.tirai-kaki p{margin:0;font-size:15px;font-weight:600}.tirai-kaki b{font-family:var(--font-h);font-size:20px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}
+.tirai-jalur{position:absolute;left:0;right:0;top:0;height:4px;background:#24483c}.tirai-jalur i{display:block;height:100%;background:#f4b942;transform:scaleX(0);transform-origin:0 0}
 .tirai.usai .tirai-luar{opacity:0}.tirai.usai .tirai-kaki{transform:translateY(100%)}.tirai.usai .tirai-panggung::after{transform:translateY(-100%)}
-@media (max-width:560px){.tirai-kaki p{font-size:16px}.tirai-kaki b{font-size:32px}.tirai-kusen{background-size:7px 100%,7px 100%,100% 7px}}
+@media (max-width:560px){.tirai-kusen{background-size:7px 100%,7px 100%,100% 7px}}
 @media (prefers-reduced-motion:reduce){.tirai *,.tirai-panggung::after{transition:none!important}}
 @media print{.tirai{display:none}}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
