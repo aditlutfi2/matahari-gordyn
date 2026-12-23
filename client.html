@@ -68,6 +68,7 @@ h1,h2,h3{font-family:var(--font-h);letter-spacing:-.01em;margin:0}
 .atas nav button[aria-current]{color:#fff;background:rgba(236,253,245,.16)}
 .atas .btn{background:#ecfdf5;color:var(--brand-strong);border-color:#ecfdf5;white-space:nowrap}
 .atas .btn:hover{background:#fff}
+.atas .segar{background:none;border-color:rgba(236,253,245,.3);color:#d9f2e7}.atas .segar:hover{color:#fff;border-color:#ecfdf5}.atas .segar.gagal{color:#fecaca;border-color:#fca5a5}
 main{max-width:1320px;margin:0 auto;padding:24px 28px 40px}
 .kaki{max-width:1320px;margin:0 auto;padding:0 28px 32px;color:var(--muted);font-size:13.5px}
 .alat{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
@@ -267,6 +268,12 @@ label>.cp{width:100%}.form label>.cp{font-size:inherit;font-weight:inherit}.alat
 .cp-daftar .sorot{background:var(--brand-soft)}.cp-daftar [aria-selected=true]{font-weight:600;color:var(--brand-strong)}.cp-daftar [aria-disabled=true]{opacity:.5;cursor:default}
 .cp-latar.hp [role=option]{min-height:46px;padding:12px 10px}
 @media print{.cp-latar{display:none}}
+.segar{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink-2);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.segar:hover{border-color:var(--brand);color:var(--brand-strong)}.segar svg{flex-shrink:0}.segar.jalan svg{animation:segar 1s linear infinite}.segar.gagal{color:var(--danger);border-color:var(--danger)}
+@keyframes segar{to{transform:rotate(360deg)}}
+@media (max-width:860px){.segar{padding:0;width:44px;min-height:44px;justify-content:center}.segar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (prefers-reduced-motion:reduce){.segar.jalan svg{animation-duration:2.4s}}
+@media print{.segar{display:none}}
 .bersama-selesai{}
 @media (max-width:860px){
   .masuk{grid-template-columns:1fr;grid-template-rows:auto 1fr}.masuk-gambar{padding:24px;gap:18px}.masuk-gambar p{font-size:18px}.barisan{flex-wrap:nowrap;max-width:none}.masuk-isi{place-items:start center;padding-top:36px}
@@ -660,6 +667,27 @@ document.addEventListener('focusin', function (e) { var b = e.target.closest && 
 document.addEventListener('scroll', function (e) { var p = CP.buka; if (p && !p.latar.contains(e.target)) cpLetak(); }, true);
 window.addEventListener('resize', cpLetak); if (window.visualViewport) window.visualViewport.addEventListener('resize', cpLetak);
 new MutationObserver(cpPasang).observe(document.documentElement, { childList: true, subtree: true });
+var SEGAR = { ambil: null, waktu: 0, coba: 0, jalan: false, galat: '', habis: false, tangan: false, tiap: 180000, kembali: 60000 };
+function segarKet() { var d = new Date(SEGAR.waktu), p = function (n) { return (n < 10 ? '0' : '') + n; }; return SEGAR.jalan ? 'Memperbarui...' : SEGAR.galat || (SEGAR.waktu ? 'Diperbarui ' + p(d.getHours()) + '.' + p(d.getMinutes()) : ''); }
+function segarTombol() {
+  return '<button class="segar' + (SEGAR.jalan ? ' jalan' : '') + (SEGAR.galat ? ' gagal' : '') + '" data-act="segarData" aria-label="Perbarui data. ' + esc(segarKet()) + '" data-tip="' + esc(segarKet() + (SEGAR.jalan ? '' : '\nKlik untuk memperbarui sekarang')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span aria-live="' + (SEGAR.tangan ? 'polite' : 'off') + '">' + esc(segarKet()) + '</span></button>';
+}
+function segarTulis() {
+  document.querySelectorAll('.segar').forEach(function (x) {
+    var w = document.createElement('div'); w.innerHTML = segarTombol(); var y = w.firstChild; x.className = y.className; x.setAttribute('aria-label', y.getAttribute('aria-label')); x.dataset.tip = y.dataset.tip;
+    x.lastChild.setAttribute('aria-live', SEGAR.tangan ? 'polite' : 'off'); x.lastChild.textContent = segarKet();
+  });
+}
+function segarCap() { SEGAR.waktu = SEGAR.coba = Date.now(); SEGAR.galat = ''; SEGAR.habis = false; segarTulis(); }
+function segarMulai(ambil) { SEGAR.ambil = ambil; segarCap(); if (!SEGAR.detak) SEGAR.detak = setInterval(function () { segarCek(SEGAR.tiap); }, 5000); }
+function segarCek(batas) { if (SEGAR.ambil && !SEGAR.habis && !document.hidden && navigator.onLine !== false && Date.now() - SEGAR.coba >= batas) segarkanData(false); }
+function segarkanData(tangan) {
+  if (!SEGAR.ambil || SEGAR.jalan) return Promise.resolve();
+  SEGAR.jalan = true; SEGAR.tangan = tangan; SEGAR.coba = Date.now(); segarTulis();
+  return SEGAR.ambil(tangan).then(function (ok) { SEGAR.jalan = false; if (ok) segarCap(); }, function (e) { console.warn('segarkan', e); SEGAR.habis = !!e.habis; SEGAR.galat = e.habis ? 'Sesi berakhir' : 'Gagal memperbarui'; }).then(function () { SEGAR.jalan = false; segarTulis(); });
+}
+document.addEventListener('visibilitychange', function () { segarCek(SEGAR.kembali); });
+window.addEventListener('online', function () { segarCek(SEGAR.kembali); });
 var BERSAMA_SELESAI = 1;
 
 function kirim(aksi, data) {
@@ -669,7 +697,19 @@ function kirim(aksi, data) {
   return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no).klien(aksi, data); });
 }
 function simpanToken(t) { C.token = t; try { if (t) sessionStorage.setItem('mg_sesi', t); else sessionStorage.removeItem('mg_sesi'); } catch (e) { C.tanpaSimpan = true; } }
-function terima(h) { if (h.token) simpanToken(h.token); C.pratinjau = !!h.pratinjau; C.d = h.data; INFO.f = {}; INFO.awal = true; try { siapkan(); render(); } finally { TIRAI.selesai(); } }
+function terima(h) { if (h.token) simpanToken(h.token); C.pratinjau = !!h.pratinjau; C.d = h.data; INFO.f = {}; INFO.awal = true; try { siapkan(); render(); } finally { TIRAI.selesai(); } segarMulai(segarClient); }
+function segarClient(tangan) {
+  if (!C.d || (!tangan && (!el('panel').hidden || !el('dok').hidden))) return Promise.resolve(false);
+  return kirim('muat').then(function (r) {
+    if (!C.d) return false;
+    if (!r.ok) { if (r.kode === 'LOGIN' && tangan) { simpanToken(''); tampilMasuk(r.pesan); return false; } var e = new Error(r.pesan); e.habis = r.kode === 'LOGIN'; throw e; }
+    var d = r.hasil.data, isi = function (x) { return JSON.stringify(Object.assign({}, x, { diambil: '' })); }, sama = isi(d) === isi(C.d), y = window.scrollY; C.d = d;
+    if (sama) { var k = document.querySelector('footer.kaki'); if (k) k.textContent = ketData(); return true; }
+    C.simpanDok = {}; siapkan(); Object.keys(INFO.f).forEach(function (f) { if (!INFO.rows.some(function (x) { return x[f] === INFO.f[f]; })) delete INFO.f[f]; });
+    render(); window.scrollTo(0, y); return true;
+  });
+}
+function ketData() { return 'Data ' + tglPanjang(C.d.diambil.slice(0, 10)) + ' pukul ' + C.d.diambil.slice(11, 16).replace(':', '.') + ' WIB, dikelola HRD Shelter.'; }
 function muat() {
   if (window.MG_LOGIN && !C.token && !C.dariAdmin) { location.replace(window.MG_LOGIN); return; }
   el('app').innerHTML = ''; TIRAI.mulai('client');
@@ -683,7 +723,7 @@ function gagalMuat(p) { TIRAI.batal(); el('app').innerHTML = '<div class="muat">
 
 function tampilMasuk(pesan) {
   if (window.MG_LOGIN) { location.replace(window.MG_LOGIN + (pesan ? '?habis=1' : '?keluar=1')); return; }
-  TIRAI.batal(); C.d = null; document.title = 'Masuk - ' + PERUSAHAAN;
+  TIRAI.batal(); C.d = null; SEGAR.ambil = null; document.title = 'Masuk - ' + PERUSAHAAN;
   el('app').innerHTML = '<div class="masuk"><div class="masuk-gambar"><p>Data tenaga kerja ' + esc(PERUSAHAAN) + '</p><div class="barisan" aria-hidden="true">' + new Array(37).join(gambarOrang('berjalan', 30)) + '</div></div><div class="masuk-isi"><form id="formMasuk" novalidate><h1>Masuk</h1><p>Gunakan akun yang diberikan HRD Shelter.</p>' +
     '<label>Username<input id="mUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label for="mSandi">Password<span class="sandi"><input id="mSandi" type="password" autocomplete="current-password" required><button type="button" data-act="lihatSandi" aria-pressed="false">Lihat</button></span></label><p class="galat" id="mGalat" role="alert">' + esc(pesan || '') + '</p><button class="btn" id="mTombol">Masuk</button></form></div></div>';
   el('mUser').focus();
@@ -707,8 +747,8 @@ function render() {
   if (C.hal !== 'ringkasan' && !boleh(C.hal)) C.hal = 'ringkasan';
   document.title = HAL[C.hal] + ' - ' + PERUSAHAAN;
   var a = document.activeElement, f = a && a.dataset && a.dataset.f, pos = f && a.selectionStart;
-  el('app').innerHTML = '<header class="atas"><div class="atas-isi"><h1>' + esc(PERUSAHAAN) + '</h1><nav aria-label="Halaman">' + Object.keys(HAL).filter(function (h) { return h === 'ringkasan' || boleh(h); }).map(function (h) { return '<button data-act="hal" data-h="' + h + '"' + (C.hal === h ? ' aria-current="page"' : '') + '>' + HAL[h] + '</button>'; }).join('') + '</nav>' + (boleh('excel') ? '<button class="btn" data-act="unduh" aria-label="Unduh Excel">' + ikon('unduh', 18) + '<span>Unduh Excel</span></button>' : '') + '' + (C.dariAdmin ? '<button class="polos" data-act="keAdmin">Kembali ke admin</button>' : C.pratinjau ? '' : '<button class="polos" data-act="keluar">Keluar</button>') + '</div></header><main>' +
-    (C.hal === 'ringkasan' ? infografis() : infoBar() + alat() + (C.hal === 'karyawan' ? tabel() : C.hal === 'riwayat' ? riwayat() : jadwal())) + '</main><footer class="kaki">Data ' + tglPanjang(C.d.diambil.slice(0, 10)) + ' pukul ' + esc(C.d.diambil.slice(11, 16).replace(':', '.')) + ' WIB, dikelola HRD Shelter.</footer>';
+  el('app').innerHTML = '<header class="atas"><div class="atas-isi"><h1>' + esc(PERUSAHAAN) + '</h1><nav aria-label="Halaman">' + Object.keys(HAL).filter(function (h) { return h === 'ringkasan' || boleh(h); }).map(function (h) { return '<button data-act="hal" data-h="' + h + '"' + (C.hal === h ? ' aria-current="page"' : '') + '>' + HAL[h] + '</button>'; }).join('') + '</nav>' + segarTombol() + (boleh('excel') ? '<button class="btn" data-act="unduh" aria-label="Unduh Excel">' + ikon('unduh', 18) + '<span>Unduh Excel</span></button>' : '') + '' + (C.dariAdmin ? '<button class="polos" data-act="keAdmin">Kembali ke admin</button>' : C.pratinjau ? '' : '<button class="polos" data-act="keluar">Keluar</button>') + '</div></header><main>' +
+    (C.hal === 'ringkasan' ? infografis() : infoBar() + alat() + (C.hal === 'karyawan' ? tabel() : C.hal === 'riwayat' ? riwayat() : jadwal())) + '</main><footer class="kaki">' + esc(ketData()) + '</footer>';
   var j = document.querySelector('.jw'), kini = j && j.querySelector('.jw-kini');
   if (kini) j.scrollLeft = kini.offsetLeft - (j.clientWidth - j.querySelector('.jw-nama').offsetWidth) * .4;
   if (f) { var b = document.querySelector('[data-f="' + f + '"]'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (e) { } } }
@@ -792,6 +832,7 @@ var AKSI = {
   keluar: function () { simpanToken(''); C.q = ''; C.hal = 'ringkasan'; tampilMasuk(''); },
   keAdmin: function () { location.href = 'admin.html'; },
   cobaLagi: function () { muat(); },
+  segarData: function () { segarkanData(true); },
   lihatSandi: function (d, t) { var i = el('mSandi'), buka = i.type === 'password'; i.type = buka ? 'text' : 'password'; t.textContent = buka ? 'Sembunyikan' : 'Lihat'; t.setAttribute('aria-pressed', buka); i.focus(); },
   unduh: function () { unduhFile(buatExcel(isiUnduh(), C.d.hariIni), 'Data Karyawan ' + PERUSAHAAN + ' ' + C.d.hariIni + '.xlsx'); },
   dokumen: function (d) { bukaDok(d.id, d.k); },
