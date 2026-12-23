@@ -243,6 +243,9 @@ pre.lap{white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--
 .pil.tambah{min-width:48px;width:48px;min-height:48px;padding:0;display:grid;place-items:center;border-style:dashed;border-color:var(--brand);background:none;color:var(--brand)}
 button.pil.tambah:hover{border-style:solid;background:var(--ok-bg)}
 .pil-kosong{align-self:center}
+.pil.drive{border-style:dashed;border-color:var(--brand);background:var(--surface)}.pil.drive .st{color:var(--brand)}.pil.drive:disabled{cursor:default;opacity:.8}
+.tawaran{pointer-events:auto;background:var(--surface);border:1px solid var(--ok-line);border-radius:10px;box-shadow:var(--shadow-lg);padding:12px 14px;font-size:14px;width:100%}
+.tawaran b{display:block}.tawaran div{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 button.pil{text-align:left;cursor:pointer;transition:border-color .15s}
 button.pil:hover{border-color:var(--brand)}
 .pil .st{display:flex;align-items:center;gap:5px;margin-top:3px;font-weight:600}
@@ -1159,6 +1162,7 @@ function renderLatar() {
     return '<div class="belum-simpan" role="alert"><b>' + esc(g.op.label) + ' belum tersimpan</b>' + esc(g.pesan) + '<div><button class="btn sek kecil" data-act="tutupGagal" data-n="' + g.op.n + '">Tutup</button><button class="btn kecil" data-act="bukaGagal" data-n="' + g.op.n + '">Buka lagi</button></div></div>';
   }).join('');
   if (a.length) h += '<div class="pil-simpan" role="status"><i class="putar mini"></i><span>Menyimpan ' + esc(a[0].label) + (a.length > 1 ? ', ' + (a.length - 1) + ' lagi menunggu' : '') + '</span></div>';
+  h += kotakDrive();
   if (S.isiLatar !== h) { S.isiLatar = h; w.innerHTML = h; }
 }
 function latar(o, diam) {
@@ -1506,6 +1510,7 @@ function alurKontrak(id) {
     out.push(pilData(x));
     if (vt(x.Selesai) && (!ujung || x.Selesai > ujung)) ujung = x.Selesai;
   });
+  var dr = pilDrive(id); if (dr) out.push(dr);
   if (!out.length) out.push('<span class="redup kecil pil-kosong">' + (sembunyiMilik(id).length ? 'Semua kontraknya disembunyikan.' : 'Belum ada kontrak tercatat.') + '</span>');
   return '<div class="alur">' + out.join('') + pilTambah(id) + '</div>';
 }
@@ -1725,7 +1730,7 @@ function bacaItem(it) {
   it.baca = { status: 'antre', hasil: null, pesan: 'Menunggu giliran dibaca' }; susunItem(it); segarkanItem(it);
   return bacaDokumen(it.berkas, function (t) { it.baca.status = 'baca'; it.baca.pesan = t; segarkanItem(it); }).then(function (h) {
     it.baca = { status: 'selesai', hasil: h, pesan: '' };
-  }, function (e) { it.baca = { status: 'gagal', hasil: null, pesan: e.message || String(e) }; }).then(function () { susunItem(it); segarkanItem(it); });
+  }, function (e) { it.baca = { status: 'gagal', hasil: null, pesan: e.message || String(e) }; }).then(function () { susunItem(it); segarkanItem(it); segarkanBilaAsing(); });
 }
 function segarkanItem(it) {
   renderAntre();
@@ -1743,13 +1748,70 @@ function terimaFile(daftar) {
     bacaItem(tambahAntre({ file: f, nama: f.name, folderKe: 0 }));
   });
   if (tolak.length) toast(tolak.join('\n'), true);
-  renderAntre();
+  renderAntre(); segarkanBilaAsing();
 }
 
 HAL.unggah = function () {
   return bannerKosong() + '<div class="sumber"><label class="jatuh" id="jatuh"><input type="file" id="fileBanyak" multiple accept=".pdf,.jpg,.jpeg,.png">' + ikon('unggah', 26) + '<b>Pilih file PKWT atau addendum</b><span>atau seret ke sini, bisa banyak sekaligus. PDF, JPG, PNG, maksimal ' + MAKS_MB + ' MB per file.</span></label>' +
     '<div class="dari-drive"><h2>Folder PKWT di Google Drive</h2><p>Cari file yang sudah ada di folder KONTRAK 1, KONTRAK 2, dan seterusnya tetapi belum tercatat di aplikasi.</p><div class="alat" style="margin:0"><button class="btn sek" data-act="periksaDrive">' + ikon('folder', 18) + 'Periksa folder</button><a class="tautan" href="' + esc(S.d.urlFolderPkwt) + '" target="_blank" rel="noopener">Buka folder</a></div></div></div><div id="antre">' + isiAntre() + '</div>';
 };
+var DRIVE = { belum: [], kosong: {}, baca: {}, baru: [], cari: '', jalan: false, lagi: null, segar: 0 };
+function tanpaKontrak() { return aktif().filter(function (k) { return !/^SEMENTARA/.test(k.ID) && !milik(k.ID).length; }).map(function (k) { return k.ID; }); }
+function cekDrive(idBaru) {
+  if (!tanpaKontrak().length && !idBaru) return;
+  if (idBaru) DRIVE.cari = idBaru;
+  if (DRIVE.jalan) { DRIVE.lagi = idBaru || DRIVE.lagi; renderLatar(); return; }
+  DRIVE.jalan = true; renderLatar();
+  panggilDiam('periksaDrive', {}).then(function (h) {
+    pakaiDrive(h.belum);
+    if (idBaru) { if (fileDrive(idBaru).length) DRIVE.baru.push(idBaru); else if (S.kById[idBaru] && !milik(idBaru).length) toast('PKWT ' + nama(idBaru) + ' belum ada di folder Drive'); }
+  }, function (e) { console.warn('periksaDrive', e); if (idBaru) toast('Folder Drive belum bisa diperiksa. Coba lewat Unggah Kontrak, tombol Periksa folder.', true); }).then(function () {
+    DRIVE.jalan = false; if (DRIVE.cari === idBaru) DRIVE.cari = ''; segarkan(true);
+    if (DRIVE.lagi) { var id = DRIVE.lagi; DRIVE.lagi = null; cekDrive(id); }
+  });
+}
+function pakaiDrive(belum) { DRIVE.belum = belum; tanpaKontrak().forEach(function (id) { DRIVE.kosong[id] = true; }); }
+function fileDrive(id) {
+  var k = S.kById[id], ada = {}; if (!k || k.Status !== 'AKTIF' || !DRIVE.kosong[id]) return [];
+  S.semuaKontrak.forEach(function (x) { ada[x['File ID'] || '-'] = ada[x['File URL'] || '-'] = true; });
+  return DRIVE.belum.filter(function (f) { var u = uraiNamaFile_(f.name); return u.tipe === 'KONTRAK' && !ada[f.id] && !ada[f.url] && cariId_(S.ix, u.nama, u.nama) === id; }).sort(function (a, b) { return keDrive(a) - keDrive(b); });
+}
+function keDrive(f) { return uraiNamaFile_(f.name).ke || f.folderKe || 1; }
+function periodeDrive(f) { var p = uraiNamaFile_(f.name).periode; return p && !p.terbalik && vt(p.mulai) && vt(p.selesai) ? periode(p.mulai, p.selesai) : 'Tanggal dibaca dari isi file'; }
+function pilDrive(id) {
+  return fileDrive(id).map(function (f) {
+    var j = DRIVE.baca[f.id], u = uraiNamaFile_(f.name);
+    return '<button class="pil drive no-print" data-act="pasangDrive" data-id="' + id + '" data-f="' + esc(f.id) + '"' + (j ? ' disabled' : '') + ' data-tip="' + esc(f.name) + '"><b>Kontrak ' + keDrive(f) + (u.jenis ? ' (' + u.jenis + ')' : '') + '</b>' + periodeDrive(f) + '<span class="st">' + (j ? '<i class="putar mini"></i>Membaca isi file' : ikon('folder', 13) + 'Ada di Drive, pasang') + '</span></button>';
+  }).join('');
+}
+function kotakDrive() {
+  var h = '';
+  if (DRIVE.jalan && DRIVE.cari) h += '<div class="pil-simpan" role="status"><i class="putar mini"></i><span>Mencari PKWT ' + esc(nama(DRIVE.cari)) + ' di Drive</span></div>';
+  DRIVE.baru = DRIVE.baru.filter(function (id) { return fileDrive(id).length; });
+  return h + DRIVE.baru.map(function (id) {
+    var l = fileDrive(id), j = l.some(function (f) { return DRIVE.baca[f.id]; });
+    return '<div class="tawaran" role="status"><b>PKWT ' + esc(nama(id)) + ' sudah ada di Drive</b>' + l.map(function (f) { return 'Kontrak ' + keDrive(f) + ', ' + periodeDrive(f); }).join('<br>') + '<div><button class="btn sek kecil" data-act="nantiDrive" data-id="' + id + '"' + (j ? ' disabled' : '') + '>Nanti</button><button class="btn kecil" data-act="pasangDrive" data-id="' + id + '"' + (j ? ' disabled' : '') + '>' + (j ? 'Membaca isi file...' : 'Pasang') + '</button></div></div>';
+  }).join('');
+}
+function pasangFileDrive(f, id) {
+  var it = S.antre.filter(function (x) { return x.driveId === f.id; })[0] || tambahAntre({ driveId: f.id, url: f.url, nama: f.name, folderKe: f.folderKe || 0 });
+  DRIVE.baca[f.id] = true; segarkan(true);
+  return (it.baca.status === 'belum' || it.baca.status === 'gagal' ? bacaItem(it) : Promise.resolve()).then(function () {
+    delete DRIVE.baca[f.id]; if (S.antre.indexOf(it) < 0) { segarkan(true); return true; }
+    susunItem(it);
+    if (it.status === 'siap' && it.idKar === id && normNama_(it.u.nama) === normNama_(nama(id))) {
+      buangAntre(it.kunci); latar(opKontrak({ id: it.form.target, idKar: id, form: it.form, cara: '', rapikan: true, berkas: it.berkas, driveId: it.driveId, it: it })); return true;
+    }
+    DRIVE.baru = DRIVE.baru.filter(function (x) { return x !== id; }); segarkan(true);
+    if (it.status === 'baca' || S.r) toast('PKWT ' + nama(id) + ' perlu diperiksa. Buka menu Unggah Kontrak.'); else bukaItem(it);
+    return false;
+  });
+}
+function segarkanBilaAsing() {
+  if (Date.now() - DRIVE.segar < 20000 || !S.antre.some(function (x) { return !x.idKar && (x.u.nama || (x.baca.hasil || {}).nama); })) return;
+  DRIVE.segar = Date.now(); var n = LATAR.n;
+  panggilDiam('muat', {}).then(function (d) { if (n === LATAR.n && !LATAR.antre.length) { S.dasar = d; segarkan(true); } }, function () { });
+}
 function renderAntre() { var e = el('antre'); if (e && S.hal === 'unggah') e.innerHTML = isiAntre(); }
 function isiAntre() {
   var a = S.antre, siap = a.filter(function (x) { return x.status === 'siap'; }), belum = a.filter(function (x) { return x.baca.status === 'belum'; }), h = '';
@@ -1965,7 +2027,7 @@ function tabKontrak(k, i) {
   var h = '<div class="ringkas-kontrak"><div>' + (i.akhir ? 'Kontrak berakhir <b>' + tglPanjang(i.akhir) + '</b>' + (i.lanjutan ? '<br><span class="redup kecil">Lanjutan: ' + namaKontrak(i.lanjutan) + ' sampai ' + tgl(i.lanjutan.Selesai) + '</span>' : '') : 'Belum ada kontrak') + '</div>' +
     (k.Status === 'AKTIF' ? '<button class="btn" data-act="perpanjang" data-id="' + k.ID + '">Perpanjang kontrak</button><button class="btn sek" data-act="tanyaTidak" data-id="' + k.ID + '">Tidak diperpanjang</button>' : '') + '<button class="btn sek" data-act="kontrakBaru" data-id="' + k.ID + '">' + ikon('plus', 16) + 'Tambah kontrak</button></div>';
   var ket = sembunyiMilik(k.ID).length ? '<p class="redup kecil">' + ketSembunyi(sembunyiMilik(k.ID)) + '</p>' : '';
-  if (!list.length) return h + '<div class="kosong"><b>' + (ket ? 'Tidak ada kontrak lain' : 'Belum ada kontrak') + '</b></div>' + ket + blokJadwal(k.ID);
+  if (!list.length) return h + '<div class="kosong"><b>' + (ket ? 'Tidak ada kontrak lain' : 'Belum ada kontrak') + '</b></div>' + (pilDrive(k.ID) ? '<div class="alur">' + pilDrive(k.ID) + '</div>' : '') + ket + blokJadwal(k.ID);
   if (m.urut && pindah.length) h += '<div class="urut-simpan" role="status"><div><b>Urutan berubah, belum disimpan</b><span>' + pindah.map(function (x) { return x.Jenis + ' ' + tgl(x.Mulai) + ': Kontrak ' + (x.Ke || '-') + ' menjadi ' + nomor[list.indexOf(x)]; }).map(esc).join('<br>') + '</span><label class="centang"><input type="checkbox" id="urutRapikan" checked><span>Samakan nama dan folder file di Drive</span></label></div><button class="btn sek" data-act="batalUrut">Batal</button><button class="btn" data-act="simpanUrut">Simpan urutan</button></div>';
   else h += '<p class="redup kecil urut-ket">Seret baris atau pakai tombol panah untuk mengubah urutan kontrak.' + (acak ? ' <span style="color:var(--warn)">Nomor kontrak tidak mengikuti urutan tanggal.</span> <button class="tautan" data-act="urutTanggal">Urutkan menurut tanggal</button>' : '') + '</p>';
   return h + '<ol class="urut" id="urut">' + list.map(function (x, n) {
@@ -2311,7 +2373,14 @@ var AKSI = {
     var sama = nik && S.d.karyawan.filter(function (x) { return x['NIK KTP'] === nik && x.ID !== id; })[0];
     if (sama) return toast('NIK sudah dipakai ' + sama['Nama Lengkap'], true);
     k['NIK KTP'] = nik; if (id) { k.ID = id; S.laci.draf = null; } else tutupLaci();
-    latar(opKaryawan(k, function (h) { return id ? 'Data ' + k['Nama Lengkap'] + ' tersimpan' : k['Nama Lengkap'] + ' ditambahkan dengan ID ' + h.id; }));
+    var o = opKaryawan(k, function (h) { return id ? 'Data ' + k['Nama Lengkap'] + ' tersimpan' : k['Nama Lengkap'] + ' ditambahkan dengan ID ' + h.id; }), usai = o.ok;
+    if (!id && k.Status === 'AKTIF') o.ok = function (h) { usai(h); cekDrive(h.id); };
+    latar(o);
+  },
+  nantiDrive: function (d) { DRIVE.baru = DRIVE.baru.filter(function (x) { return x !== d.id; }); renderLatar(); },
+  pasangDrive: function (d) {
+    var l = fileDrive(d.id).filter(function (f) { return !DRIVE.baca[f.id] && (!d.f || f.id === d.f); });
+    (function lanjut() { var f = l.shift(); if (f) pasangFileDrive(f, d.id).then(function (ok) { if (ok) lanjut(); }); })();
   },
   perpanjang: function (d) {
     if (/^SEMENTARA/.test(d.id) && tahan(S.kById[d.id])) return;
@@ -2392,7 +2461,7 @@ var AKSI = {
     panggil('periksaDrive', {}, function (h) {
       var ada = {}; S.antre.forEach(function (x) { if (x.driveId) ada[x.driveId] = true; });
       h.belum.forEach(function (f) { if (!ada[f.id]) tambahAntre({ driveId: f.id, url: f.url, nama: f.name, folderKe: f.folderKe || 0 }); });
-      S.beda = { jumlah: h.jumlah, belum: h.belum.length, daftar: h.beda }; renderAntre();
+      S.beda = { jumlah: h.jumlah, belum: h.belum.length, daftar: h.beda }; pakaiDrive(h.belum); renderAntre(); segarkanBilaAsing();
       toast(h.belum.length ? h.belum.length + ' file belum tercatat' : 'Semua file kontrak di Drive sudah tercatat');
     }, 'Memeriksa folder PKWT di Drive...');
   },
@@ -2542,7 +2611,7 @@ var AKSI = {
       if (data.kontrak.mode === 'baru' && (!vt(f.Mulai) || !vt(f.Selesai))) return toast('Isi tanggal mulai dan selesai untuk kontrak baru', true);
     }
     if (data.buatBaru && !data.fields['Nama Lengkap']) return toast('Centang Nama Lengkap untuk karyawan baru', true);
-    panggil('setujuiPengajuan', data, function (r) { tutupLaci(); pakaiData(r.data); toast('Pengajuan disetujui dan tersimpan'); }, 'Menyimpan ke database...');
+    panggil('setujuiPengajuan', data, function (r) { tutupLaci(); pakaiData(r.data); toast('Pengajuan disetujui dan tersimpan'); cekDrive(); }, 'Menyimpan ke database...');
   },
   tanyaTolak: function (d) {
     bukaDialog('<h2>Tolak pengajuan</h2><p>File tetap tersimpan di folder PENGAJUAN KARYAWAN.</p><div class="form" id="formTolak"><label class="lebar">Alasan<input type="text" data-k="alasan" placeholder="Misal: foto KTP buram, mohon kirim ulang"></label></div><div class="aksi-bawah"><button class="btn sek" data-act="tutupDialog">Batal</button><button class="btn bahaya" data-act="simpanTolak" data-id="' + esc(d.id) + '">Tolak</button></div>');
@@ -2646,6 +2715,7 @@ else panggil('muat', {}, function (d) {
     toast('Data otomatis disalin dari sheet: ' + o.ringkas.aktif + ' aktif, ' + o.ringkas.nonaktif + ' nonaktif, ' + o.ringkas.kontrak + ' kontrak.');
   }
   try { pakaiData(d); } finally { TIRAI.selesai(); }
+  DRIVE.segar = Date.now(); setTimeout(cekDrive, 1500);
 }, 'Memuat database');
 </script>
 </body>
