@@ -588,10 +588,12 @@ function siapkan() {
   INFO.rows = C.d.karyawan.map(function (k) { return barisInfo(k, C.d.hariIni); });
 }
 var HAL = { ringkasan: 'Ringkasan', karyawan: 'Karyawan', riwayat: 'Riwayat kontrak', jadwal: 'Jadwal kontrak' };
+function boleh(x) { return !C.d.tampil || C.d.tampil[x] !== false; }
 function render() {
+  if (C.hal !== 'ringkasan' && !boleh(C.hal)) C.hal = 'ringkasan';
   document.title = HAL[C.hal] + ' - ' + PERUSAHAAN;
   var a = document.activeElement, f = a && a.dataset && a.dataset.f, pos = f && a.selectionStart;
-  el('app').innerHTML = '<header class="atas"><div class="atas-isi"><h1>' + esc(PERUSAHAAN) + '</h1><nav aria-label="Halaman">' + Object.keys(HAL).map(function (h) { return '<button data-act="hal" data-h="' + h + '"' + (C.hal === h ? ' aria-current="page"' : '') + '>' + HAL[h] + '</button>'; }).join('') + '</nav><button class="btn" data-act="unduh" aria-label="Unduh Excel">' + ikon('unduh', 18) + '<span>Unduh Excel</span></button>' + (C.dariAdmin ? '<button class="polos" data-act="keAdmin">Kembali ke admin</button>' : C.pratinjau ? '' : '<button class="polos" data-act="keluar">Keluar</button>') + '</div></header><main>' +
+  el('app').innerHTML = '<header class="atas"><div class="atas-isi"><h1>' + esc(PERUSAHAAN) + '</h1><nav aria-label="Halaman">' + Object.keys(HAL).filter(function (h) { return h === 'ringkasan' || boleh(h); }).map(function (h) { return '<button data-act="hal" data-h="' + h + '"' + (C.hal === h ? ' aria-current="page"' : '') + '>' + HAL[h] + '</button>'; }).join('') + '</nav>' + (boleh('excel') ? '<button class="btn" data-act="unduh" aria-label="Unduh Excel">' + ikon('unduh', 18) + '<span>Unduh Excel</span></button>' : '') + '' + (C.dariAdmin ? '<button class="polos" data-act="keAdmin">Kembali ke admin</button>' : C.pratinjau ? '' : '<button class="polos" data-act="keluar">Keluar</button>') + '</div></header><main>' +
     (C.hal === 'ringkasan' ? infografis() : infoBar() + alat() + (C.hal === 'karyawan' ? tabel() : C.hal === 'riwayat' ? riwayat() : jadwal())) + '</main><footer class="kaki">Data ' + tglPanjang(C.d.diambil.slice(0, 10)) + ' pukul ' + esc(C.d.diambil.slice(11, 16).replace(':', '.')) + ' WIB, dikelola HRD Shelter.</footer>';
   var j = document.querySelector('.jw'), kini = j && j.querySelector('.jw-kini');
   if (kini) j.scrollLeft = kini.offsetLeft - (j.clientWidth - j.querySelector('.jw-nama').offsetWidth) * .4;
@@ -622,19 +624,19 @@ function riwayat() {
   if (!l.length) return '<div class="tabel kosong">Tidak ada karyawan yang cocok. Ubah kata kunci atau filter.</div>';
   return '<ol class="rw">' + l.map(function (r, i) {
     return '<li><div class="rw-kepala"><span class="rw-no">' + (i + 1) + '</span><span class="rw-inisial" aria-hidden="true">' + esc(inisial(r.nama)) + '</span><button class="rw-nama" data-act="infoOrang" data-id="' + esc(r.id) + '"><span>' + esc(r.nama) + '</span><small>' + esc(r.posisi) + ', ' + esc(r.dept) + '</small></button>' + statusOrang(r) + '</div>' +
-      (r.asal.riwayat.length ? '<ol class="alur">' + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Belum ada kontrak tercatat.</p>') + '</li>';
+      (r.asal.riwayat.length ? '<ol class="alur">' + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') + '</li>';
   }).join('') + '</ol><p class="info-lain">' + n + ' kontrak dari ' + l.length + ' orang</p>';
 }
 function bukaDok(idOrang, idKontrak) {
   var r = INFO.rows.filter(function (x) { return x.id === idOrang; })[0], ada = r ? r.asal.riwayat.filter(function (x) { return x.file; }) : [], x = ada.filter(function (y) { return y.id === idKontrak; })[0]; if (!x) return;
   if (el('dok').hidden) C.asalDok = document.activeElement;
   tutupUrl(); C.dok = idKontrak; C.dokIsi = null;
-  el('dokBox').innerHTML = '<header><div><h2 id="dokJudul">' + esc(r.nama) + '</h2><p>Kontrak ' + esc(x.ke) + ', ' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</p></div><button class="btn sek" data-act="unduhDok" id="dokUnduh" disabled aria-label="Unduh dokumen">' + ikon('unduh', 17) + '<span>Unduh</span></button><button class="tutup" data-act="tutupDok" aria-label="Tutup dokumen">' + ikon('x', 20) + '</button></header>' +
+  el('dokBox').innerHTML = '<header><div><h2 id="dokJudul">' + esc(r.nama) + '</h2><p>Kontrak ' + esc(x.ke) + ', ' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</p></div>' + (boleh('unduhDok') ? '<button class="btn sek" data-act="unduhDok" id="dokUnduh" disabled aria-label="Unduh dokumen">' + ikon('unduh', 17) + '<span>Unduh</span></button>' : '') + '<button class="tutup" data-act="tutupDok" aria-label="Tutup dokumen">' + ikon('x', 20) + '</button></header>' +
     (ada.length > 1 ? '<nav class="dok-pilih" aria-label="Kontrak lain">' + ada.map(function (y) { return '<button data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(y.id) + '"' + (y.id === x.id ? ' aria-current="true"' : '') + '>Kontrak ' + esc(y.ke) + '</button>'; }).join('') + '</nav>' : '') + '<div class="dok-isi" id="dokIsi" tabindex="0"><div class="muat"><i class="putar"></i>Mengambil dokumen</div></div>';
   el('dok').hidden = false; document.body.style.overflow = 'hidden'; el('dokBox').querySelector('.tutup').focus();
   var masih = function () { return C.dok === idKontrak; }, w = el('dokIsi');
   var ambil = C.simpanDok[idKontrak] ? Promise.resolve(C.simpanDok[idKontrak]) : kirim('file', { id: idKontrak }).then(function (h) { if (h.kode === 'LOGIN') { tutupDok(); tutupPanel(); simpanToken(''); tampilMasuk(h.pesan); throw new Error(h.pesan); } if (!h.ok) throw new Error(h.pesan); return C.simpanDok[idKontrak] = { nama: h.hasil.nama, mime: h.hasil.mime, bytes: base64KeBytes(h.hasil.data) }; });
-  ambil.then(function (isi) { if (!masih()) return; C.dokIsi = isi; el('dokUnduh').disabled = false; return gambarDokumen(w, isi, masih, r.nama, function (u) { C.urlDok = u; }); })
+  ambil.then(function (isi) { if (!masih()) return; C.dokIsi = isi; if (el('dokUnduh')) el('dokUnduh').disabled = false; return gambarDokumen(w, isi, masih, r.nama, function (u) { C.urlDok = u; }); })
     .catch(function (e) { if (masih()) w.innerHTML = '<div class="muat"><b>Dokumen belum bisa ditampilkan</b><span>' + esc(e.message) + '</span></div>'; });
 }
 function tutupUrl() { if (C.urlDok) URL.revokeObjectURL(C.urlDok); C.urlDok = ''; }
@@ -655,8 +657,8 @@ function jadwal() {
 function bukaOrang(id) {
   var r = INFO.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return; var k = r.asal, t = C.d.hariIni;
   C.asalFokus = document.activeElement;
-  el('panelBox').innerHTML = '<header><div><h2 id="panelJudul">' + esc(r.nama) + '</h2><p>' + esc(r.posisi) + ', ' + esc(r.dept) + '</p></div><button class="tutup" data-act="tutup" aria-label="Tutup">' + ikon('x', 20) + '</button></header><dl class="rinci"><dt>Bergabung</dt><dd>' + tglPanjang(k.masuk) + '</dd><dt>Masa kerja</dt><dd>' + lamaKerja(k) + '</dd><dt>Status kontrak</dt><dd>' + statusOrang(r) + '</dd><dt>Berakhir</dt><dd>' + tglPanjang(r.akhir) + '</dd></dl><h3>Riwayat kontrak</h3>' +
-    (k.riwayat.length ? '<ol class="jejak">' + k.riwayat.slice().reverse().map(function (x) { var kini = x.mulai <= t && x.selesai >= t; return '<li class="' + (kini ? 'kini' : '') + '"><b>Kontrak ' + esc(x.ke) + (kini ? ', sedang berjalan' : x.mulai > t ? ', akan datang' : '') + '</b><span>' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</span>' + tombolDok(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Belum ada kontrak tercatat.</p>');
+  el('panelBox').innerHTML = '<header><div><h2 id="panelJudul">' + esc(r.nama) + '</h2><p>' + esc(r.posisi) + ', ' + esc(r.dept) + '</p></div><button class="tutup" data-act="tutup" aria-label="Tutup">' + ikon('x', 20) + '</button></header><dl class="rinci"><dt>Bergabung</dt><dd>' + tglPanjang(k.masuk) + '</dd><dt>Masa kerja</dt><dd>' + lamaKerja(k) + '</dd><dt>Status kontrak</dt><dd>' + statusOrang(r) + '</dd><dt>Berakhir</dt><dd>' + tglPanjang(r.akhir) + '</dd></dl>' + (boleh('riwayat') ? '<h3>Riwayat kontrak</h3>' : '') +
+    (!boleh('riwayat') ? '' : k.riwayat.length ? '<ol class="jejak">' + k.riwayat.slice().reverse().map(function (x) { var kini = x.mulai <= t && x.selesai >= t; return '<li class="' + (kini ? 'kini' : '') + '"><b>Kontrak ' + esc(x.ke) + (kini ? ', sedang berjalan' : x.mulai > t ? ', akan datang' : '') + '</b><span>' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</span>' + tombolDok(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>');
   el('panel').hidden = false; el('panelBox').querySelector('.tutup').focus();
 }
 function tutupPanel() { if (el('panel').hidden) return; el('panel').hidden = true; el('panelBox').innerHTML = ''; var f = C.asalFokus; if (f && document.contains(f)) f.focus(); }
@@ -665,7 +667,7 @@ function isiUnduh() {
   l.forEach(function (r) { r.asal.riwayat.forEach(function (x) { riw.push([++n, r.nama, r.dept, r.posisi, x.ke, x.jenis, x.mulai, x.selesai]); }); });
   return [{ nama: 'Karyawan', beku: 2, kolom: [['No', 'angka'], ['Nama'], ['Posisi'], ['Departemen'], ['Jenis Kelamin'], ['Bergabung', 'tgl'], ['Masa Kerja'], ['Kontrak Ke', 'angka'], ['Jenis Kontrak'], ['Mulai', 'tgl'], ['Berakhir', 'tgl'], ['Status Kontrak']],
     baris: l.map(function (r, i) { var k = r.asal; return [i + 1, r.nama, r.posisi, r.dept, r.gender, k.masuk, lamaKerja(k), k.kontrakKe, k.jenis, k.mulai, k.selesai, INFO.label[r.status]]; }) },
-    { nama: 'Riwayat Kontrak', beku: 2, kolom: [['No', 'angka'], ['Nama'], ['Departemen'], ['Posisi'], ['Kontrak Ke', 'angka'], ['Jenis'], ['Mulai', 'tgl'], ['Selesai', 'tgl']], baris: riw }];
+    { nama: 'Riwayat Kontrak', beku: 2, kolom: [['No', 'angka'], ['Nama'], ['Departemen'], ['Posisi'], ['Kontrak Ke', 'angka'], ['Jenis'], ['Mulai', 'tgl'], ['Selesai', 'tgl']], baris: riw }].filter(function (x) { return x.nama !== 'Riwayat Kontrak' || boleh('riwayat'); });
 }
 var AKSI = {
   hal: function (d) { C.hal = d.h; render(); window.scrollTo(0, 0); var b = document.querySelector('nav [aria-current]'); if (b) b.focus({ preventScroll: true }); },
