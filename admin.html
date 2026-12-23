@@ -270,6 +270,20 @@ button.pil:hover{border-color:var(--brand)}
 .linkbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .linkbox input{flex:1;min-width:240px;font-size:13px}
 .strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.hapus-kar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:16px 18px 4px;color:var(--muted);font-size:13.5px}
+.hapus-kar p{margin:0;flex:1 1 280px;max-width:62ch}
+.isi-hapus{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.isi-hapus li{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;color:var(--ink-2);font-size:14px}
+.isi-hapus li+li{border-top:1px solid var(--line)}
+.isi-hapus b{color:var(--ink)}
+.isi-hapus .btn{align-self:center;flex:none}
+.dialog.lebar .isi-hapus{margin:0;border:0}
+.dialog:not(.lebar){max-height:calc(100dvh - 32px);overflow:auto}
+.isi-hapus .sub{display:block;color:var(--muted);font-size:13px}
+.dialog label.ketik{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-2)}
+.dialog label.ketik b{color:var(--ink);overflow-wrap:anywhere}
+.btn.hapus-pasti{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.hapus-pasti:hover:not(:disabled){filter:brightness(.9)}
 .tautan{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--brand-strong);text-decoration:underline;text-decoration-color:var(--brand-line);text-underline-offset:3px;cursor:pointer;text-align:left}
 .tautan:hover{text-decoration-color:currentColor}
 .ikon-btn{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--radius-sm);background:none;color:var(--muted);cursor:pointer;vertical-align:middle}
@@ -664,7 +678,8 @@ var KOLOM = {
   PENGATURAN: ['Kunci', 'Nilai', 'Keterangan'],
   LOG: ['Waktu', 'Pengguna', 'Aksi', 'Detail'],
   PENGAJUAN: ['ID Pengajuan', 'Waktu', 'Jenis', 'ID Karyawan', 'NIK', 'Nama', 'Status', 'Data JSON', 'File URL', 'File ID',
-    'ID Kontrak', 'Catatan Admin', 'Diproses']
+    'ID Kontrak', 'Catatan Admin', 'Diproses'],
+  SAMPAH: ['ID Hapus', 'Waktu', 'Pengguna', 'ID Karyawan', 'Nama', 'Tabel', 'Data JSON']
 };
 var WAJIB_DATA = ['Nama Lengkap', 'NIK KTP', 'Gender', 'Tempat Tgl Lahir', 'Alamat', 'No HP', 'Agama', 'Status Perkawinan',
   'Pendidikan Terakhir', 'Kontak Darurat', 'Dept', 'Posisi', 'Joined Date'];
@@ -1344,13 +1359,14 @@ function idTampil(k) { return k._tunda && /^SEMENTARA/.test(k.ID) ? 'ID baru' : 
 HAL.karyawan = function () {
   var list = daftarKaryawan();
   var h = bannerKosong() + '<div class="alat">' + cariBox('Cari nama, NIK, posisi...') + pilihStatus() + pilihDept() + tombolExport(list.length) + '<button class="btn" data-act="tambahKaryawan">' + ikon('plus', 18) + 'Tambah karyawan</button></div>';
-  if (!list.length) return h + '<div class="kartu"><div class="kosong"><b>Tidak ada karyawan</b>Ubah kata kunci atau filter.</div></div>';
+  var th = S.d.terhapus || [], buang = th.length ? '<button class="tautan" data-act="lihatTerhapus">' + th.length + ' karyawan terhapus</button>' : '';
+  if (!list.length) return h + '<div class="kartu"><div class="kosong"><b>Tidak ada karyawan</b>Ubah kata kunci atau filter.</div></div>' + (buang ? '<p class="kecil">' + buang + '</p>' : '');
   return h + '<div class="kartu tabel"><table><thead><tr><th class="no-urut">No</th><th>Karyawan</th><th>Tgl join</th><th>Departemen / Posisi</th><th>Masa kerja</th><th>Kontrak</th><th>Berakhir</th><th>Status kontrak</th><th>Personal File</th></tr></thead><tbody>' +
     list.map(function (k, n) {
       var i = S.info[k.ID], ref = i.berjalan || i.lanjutan || i.terakhir;
       var st = k.Status !== 'AKTIF' ? chip(i.tidakDiperpanjang ? 'Tidak diperpanjang' : 'Nonaktif') : chip(i.status, i.status === 'Segera habis' || i.status === 'Habis' ? ketSisa(i) : i.status);
       return '<tr class="klik" data-act="profil" data-id="' + k.ID + '"><td class="no-urut">' + (n + 1) + '</td><td><span class="nama">' + esc(k['Nama Lengkap']) + '</span><span class="sub">' + (k._tunda ? tandaSimpan(k) : k.ID + ' | ' + esc(k['Nama Panggilan'])) + '</span></td><td style="white-space:nowrap">' + tgl(k['Joined Date']) + '</td><td>' + esc(k.Dept || '-') + '<span class="sub">' + esc(k.Posisi) + '</span></td><td>' + masaKerja(k['Joined Date'], k['Tgl Keluar']) + '</td><td>' + (ref ? linkKontrak(ref) : '-') + '</td><td>' + tgl(i.akhir) + '</td><td>' + st + '</td><td>' + tombolDok(i.dokPf, k) + '</td></tr>';
-    }).join('') + '</tbody></table></div><p class="redup kecil">' + list.length + ' karyawan</p>';
+    }).join('') + '</tbody></table></div><p class="redup kecil">' + list.length + ' karyawan' + (buang ? ' &middot; ' + buang : '') + '</p>';
 };
 
 function jendelaBulan() { var t = S.d.hariIni, awal = tBulan(t.slice(0, 7) + '-01', -4 + S.f.geser * 3); return { awal: awal, akhir: tHari(tBulan(awal, 9), -1), n: 9 }; }
@@ -2177,6 +2193,7 @@ function renderLaci() {
   var m = S.laci; if (!m || m.jobdesc) return;
   if (m.aju) { el('laciBox').innerHTML = laciPengajuan(m); return; }
   var k = m.id ? S.kById[m.id] : null, h;
+  if (m.id && !k) { tutupLaci(); return; }
   if (!k) {
     h = '<div class="laci-kepala"><div class="avatar">' + ikon('plus', 20) + '</div><div><h2>Tambah karyawan</h2><div class="meta">ID dibuat otomatis</div></div><button class="tutup-x" data-act="tutupLaci" aria-label="Tutup">' + ikon('x', 20) + '</button></div><div class="laci-isi"><div class="kartu"><div class="kartu-isi">' + formDataDiri(m.draf || null) + '<div class="aksi-bawah"><button class="btn sek" data-act="tutupLaci">Batal</button><button class="btn" data-act="simpanKaryawan">Simpan karyawan</button></div></div></div></div>';
     el('laciBox').innerHTML = h; return;
@@ -2190,9 +2207,15 @@ function renderLaci() {
   else if (m.tab === 'kontrak') h += ringkasRekon(k) + tabKontrak(k, i);
   else if (m.tab === 'dokumen') h += tabDokumen(k);
   else if (m.tab === 'gaji') h += tabGaji(k);
-  else h += ringkasRekon(k) + '<div class="kartu"><div class="kartu-isi">' + formDataDiri(m.draf ? Object.assign({}, k, m.draf) : k) + '<div class="aksi-bawah"><button class="btn" data-act="simpanKaryawan">Simpan perubahan</button></div></div></div>';
+  else h += ringkasRekon(k) + '<div class="kartu"><div class="kartu-isi">' + formDataDiri(m.draf ? Object.assign({}, k, m.draf) : k) + '<div class="aksi-bawah"><button class="btn" data-act="simpanKaryawan">Simpan perubahan</button></div></div></div><div class="hapus-kar"><p>Hapus hanya untuk data dobel atau salah input. Kalau orangnya sudah keluar, ubah Status menjadi NONAKTIF supaya riwayatnya tetap ada.</p><button class="btn bahaya" data-act="tanyaHapus" data-id="' + k.ID + '">Hapus karyawan</button></div>';
   el('laciBox').innerHTML = h + '</div>';
 }
+function isiKaryawan(id) {
+  var saya = function (l) { return l.filter(function (x) { return x['ID Karyawan'] === id; }); };
+  return { KONTRAK: saya(S.semuaKontrak), DOKUMEN: saya(S.d.dokumen), GAJI: saya(S.d.gaji) };
+}
+function kunciHapus(k) { return normNama_(k['Nama Lengkap']) ? k['Nama Lengkap'] : k.ID; }
+function cekKetikHapus() { var t = el('ketikHapus'), k = S.kById[t.dataset.id]; el('hapusPasti').disabled = !k || !t.value.trim() || normNama_(t.value) !== normNama_(kunciHapus(k)); }
 function tabDokumen(k) {
   var list = S.dokBy[k.ID] || [];
   var h = '<div class="alat"><span class="redup kecil" style="flex:1">Personal File, SP, KTP, KK, ijazah, dan dokumen lain.</span><button class="btn" data-act="formDokumen" data-id="">' + ikon('plus', 16) + 'Tambah dokumen</button></div>';
@@ -2723,6 +2746,35 @@ var AKSI = {
     tutupDialog(); tutupLaci();
     latar(opKecil('tidakDiperpanjang', f, 'Status ' + nama(f.id), function (x) { var k = cariBaris(x.karyawan, 'ID', f.id); k.Status = 'NONAKTIF'; k['Tgl Keluar'] = f.tanggal || S.d.hariIni; k['Alasan Keluar'] = 'Kontrak tidak diperpanjang' + (f.alasan ? ': ' + f.alasan : ''); tundaKan([k]); }, nama(f.id) + ' dicatat tidak diperpanjang', function () { AKSI.tanyaTidak({ id: f.id }); }));
   },
+  tanyaHapus: function (d) {
+    var k = S.kById[d.id]; if (!k || tahan(k)) return;
+    var n = isiKaryawan(k.ID), tunda = n.KONTRAK.concat(n.DOKUMEN, n.GAJI).filter(function (x) { return x._tunda; })[0]; if (tunda) return tahan(tunda);
+    var aju = ajuMenunggu().filter(function (p) { return p['ID Karyawan'] === k.ID; }).length;
+    if (aju) return toast('Masih ada ' + aju + ' pengajuan ' + k['Nama Lengkap'] + ' yang menunggu. Setujui atau tolak dulu di Rekon Data.', true);
+    var kunci = kunciHapus(k), sembunyi = n.KONTRAK.length - lihat(k.ID).length, berfile = n.KONTRAK.filter(function (x) { return x['File URL']; }).length;
+    var kembar = S.d.karyawan.filter(function (x) { return x.ID !== k.ID && (normNama_(x['Nama Lengkap']) === normNama_(k['Nama Lengkap']) || (k['NIK KTP'] && x['NIK KTP'] === k['NIK KTP'])); });
+    var baris = function (t, j, ket) { return '<li><span>' + t + (ket ? '<span class="sub">' + ket + '</span>' : '') + '</span><b>' + j + '</b></li>'; };
+    bukaDialog('<h2 id="judulHapus">Hapus ' + esc(k['Nama Lengkap']) + '?</h2><p>' + k.ID + ', ' + esc(k.Posisi || 'tanpa posisi') + '. Yang ikut terhapus:</p><ul class="isi-hapus">' +
+      baris('Kontrak', n.KONTRAK.length, [berfile ? berfile + ' punya file' : '', sembunyi > 0 ? sembunyi + ' tidak tampil di daftar' : ''].filter(String).join(', ')) + baris('Dokumen', n.DOKUMEN.length) + baris('Data gaji', n.GAJI.length) + '</ul>' +
+      (kembar.length ? '<p>Data lain dengan nama atau NIK yang sama: ' + kembar.map(function (x) { return '<b>' + x.ID + '</b> (' + isiKaryawan(x.ID).KONTRAK.length + ' kontrak)'; }).join(', ') + '. Pastikan yang dihapus bukan yang lengkap.</p>' : '') +
+      '<p>File di Google Drive tidak ikut dihapus. Data ini bisa dikembalikan dari bagian bawah daftar Karyawan.</p><label class="ketik"><span>Ketik <b>' + esc(kunci) + '</b> untuk menghapus</span><input type="text" id="ketikHapus" data-id="' + k.ID + '" autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="aksi-bawah"><button class="btn sek" data-act="tutupDialog">Batal</button><button class="btn hapus-pasti" id="hapusPasti" data-act="hapusKaryawan" data-id="' + k.ID + '" disabled>Hapus karyawan</button></div>');
+  },
+  hapusKaryawan: function (d) {
+    var k = S.kById[d.id]; if (!k) return; cekKetikHapus(); if (el('hapusPasti').disabled) return;
+    var n = isiKaryawan(k.ID), orang = k['Nama Lengkap'];
+    panggil('hapusKaryawan', { id: k.ID, nama: orang, jumlah: { KONTRAK: n.KONTRAK.length, DOKUMEN: n.DOKUMEN.length, GAJI: n.GAJI.length } }, function (h) {
+      tutupDialog(); tutupLaci(); S.antre.forEach(function (x) { if (x.idKarManual === k.ID) { x.idKarManual = ''; x.diubah = false; } }); DRIVE.baru = DRIVE.baru.filter(function (x) { return x !== k.ID; });
+      pakaiData(h.data); susunUlangAntre(); renderLatar(); toast(orang + ' dihapus. Bisa dikembalikan dari bagian bawah daftar Karyawan.');
+    }, 'Menghapus ' + orang + '...');
+  },
+  lihatTerhapus: function () {
+    bukaDialog('<h2>Karyawan terhapus</h2><p>Kembalikan untuk memunculkan lagi data diri, kontrak, dokumen, dan gajinya.</p><div class="tabel"><ul class="isi-hapus">' + (S.d.terhapus || []).map(function (x) {
+      var w = String(x.waktu).split(' '); return '<li><span><b>' + esc(x.nama) + '</b><span class="sub">' + esc(x.idKaryawan) + ', ' + x.KONTRAK + ' kontrak, ' + x.DOKUMEN + ' dokumen, ' + x.GAJI + ' data gaji</span><span class="sub">Dihapus ' + tgl(w[0]) + ' ' + esc((w[1] || '').replace(':', '.')) + (x.oleh ? ' oleh ' + esc(x.oleh) : '') + '</span></span><button class="btn sek kecil" data-act="pulihkanKaryawan" data-id="' + esc(x.id) + '" aria-label="Kembalikan ' + esc(x.nama) + '">Kembalikan</button></li>';
+    }).join('') + '</ul></div><div class="aksi-bawah"><button class="btn sek" data-act="tutupDialog">Tutup</button></div>', 'lebar');
+  },
+  pulihkanKaryawan: function (d) {
+    panggil('pulihkanKaryawan', { id: d.id }, function (h) { tutupDialog(); pakaiData(h.data); susunUlangAntre(); toast(h.nama + ' dikembalikan dengan ID ' + h.id); }, 'Mengembalikan data karyawan...');
+  },
   aktifkanLagi: function (d) {
     var k = Object.assign({}, S.kById[d.id], { Status: 'AKTIF', 'Tgl Keluar': '', 'Alasan Keluar': '' });
     latar(opKaryawan(k, k['Nama Lengkap'] + ' aktif kembali'));
@@ -2857,7 +2909,8 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target;
-  if (t.dataset.kf) { if (t.type === 'number') ubahKonfig(t); }
+  if (t.id === 'ketikHapus') cekKetikHapus();
+  else if (t.dataset.kf) { if (t.type === 'number') ubahKonfig(t); }
   else if (t.dataset.f) { S.f[t.dataset.f] = t.dataset.f === 'jendela' ? +t.value : t.value; renderJagaFokus(); }
   else if (t.dataset.hitung) hitungForm(t);
   else if (t.id === 'ajuTarget' && S.laci && S.laci.aju) { S.laci.target = t.value === '__baru' ? '' : t.value; S.laci.kontrak = undefined; renderLaci(); var s2 = el('ajuTarget'); if (s2) s2.value = t.value; }
@@ -2922,6 +2975,7 @@ document.addEventListener('drop', function (e) {
 });
 document.addEventListener('keydown', function (e) {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.dataset.act) { e.preventDefault(); e.target.click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'ketikHapus') { e.preventDefault(); el('hapusPasti').click(); return; }
   if (e.key === 'Tab' && S.r && el('dialog').className.indexOf('tutup') >= 0) {
     var f = Array.prototype.filter.call(el('ruang').querySelectorAll('a[href],button,input,select,iframe'), function (x) { return !x.disabled && x.offsetParent !== null; });
     if (f.length && e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
