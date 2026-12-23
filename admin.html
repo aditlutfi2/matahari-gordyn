@@ -248,6 +248,16 @@ button.pil.tambah:hover{border-style:solid;background:var(--ok-bg)}
 .tawaran b{display:block}.tawaran div{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 button.pil{text-align:left;cursor:pointer;transition:border-color .15s}
 button.pil:hover{border-color:var(--brand)}
+.pil-file{display:flex}.pil-file .pil{border-right:0;border-radius:10px 0 0 10px}
+.pil-aksi{display:flex;flex-direction:column;border:1px solid var(--ok-line);border-radius:0 10px 10px 0;background:var(--ok-bg);overflow:hidden}
+.pil-aksi button{flex:1;display:grid;place-items:center;width:36px;min-height:32px;padding:0;border:0;background:none;color:var(--brand-strong);cursor:pointer}
+.pil-aksi button+button{border-top:1px solid var(--ok-line)}
+.pil-aksi button:hover{background:var(--brand);color:#fff}
+.pil-aksi button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;box-shadow:none}
+.unduh:not(.jalan) .putar.mini{display:none}.unduh.jalan svg{display:none}.unduh.jalan{cursor:progress}
+.ruang-aksi .ganti-file{align-self:center}.toast svg{flex-shrink:0}
+.ganti-ket{border:1px solid var(--brand-line);background:var(--brand-soft);border-radius:var(--radius-sm);padding:10px 14px;font-size:13.5px}
+.ganti-ket b,.ganti-ket span{display:block;overflow-wrap:anywhere}.ganti-ket .tautan{margin-top:6px}
 .pil .st{display:flex;align-items:center;gap:5px;margin-top:3px;font-weight:600}
 .pil.ok{border-color:var(--ok-line);background:var(--ok-bg)}.pil.ok .st{color:var(--ok)}
 .pil.kurang{border-color:var(--warn-line);background:var(--warn-bg)}.pil.kurang .st{color:var(--warn)}
@@ -379,6 +389,8 @@ button.pil:hover{border-color:var(--brand)}
   .ruang-form{border-left:0;border-top:1px solid var(--line);overflow:visible}
   .ruang-kepala{flex-wrap:wrap;padding-left:16px}.ruang-judul{flex-basis:60%}.ruang-aksi{flex:1 1 100%;order:3}.ruang-aksi .tutup-x{margin-left:auto}
   .btn.kecil,.ikon-btn{min-height:42px;min-width:42px}
+  .pil-aksi{flex-direction:row}.pil-aksi button{width:44px;min-height:44px}.pil-aksi button+button{border-top:0;border-left:1px solid var(--ok-line)}
+  .ruang-aksi{flex-wrap:wrap;gap:6px}.ruang-aksi .btn{padding:0 10px}.ruang-aksi .lebar{display:none}.ruang-aksi .tutup-x{min-width:42px;min-height:42px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:1100px){.g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.g-2{grid-template-columns:1fr}.jd{grid-template-columns:1fr}}
@@ -512,7 +524,7 @@ label>.cp{width:100%}.form label>.cp{font-size:inherit;font-weight:inherit}.alat
 .masuk-lagi label{display:flex;flex-direction:column;gap:6px;font-weight:600}.masuk-lagi .btn{justify-content:center}
 .beranda-aksi{padding:0;overflow:hidden}
 .beranda-aksi .kartu-kepala{border-bottom:1px solid var(--line)}
-@media print{.side,.atas,.alat,.no-print,#bawah{display:none!important}.isi{padding:0}body{background:#fff}.kartu{box-shadow:none}}
+@media print{.pil-file .pil{border-right:1px solid var(--ok-line);border-radius:10px}.side,.atas,.alat,.no-print,#bawah{display:none!important}.isi{padding:0}body{background:#fff}.kartu{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -621,6 +633,7 @@ TIRAI.mulai('admin');
 <div class="laci-latar tutup" id="laci" data-act="latarLaci"><div class="laci" id="laciBox" role="dialog" aria-modal="true"></div></div>
 <div class="ruang-latar tutup" id="ruang"><div class="ruang" role="dialog" aria-modal="true" aria-labelledby="ruangJudul"><div class="ruang-kepala" id="ruangKepala"></div><div class="ruang-badan" id="ruangBadan"><div class="ruang-dok" id="ruangDok"></div><div class="ruang-form" id="ruangForm"></div></div></div></div>
 <div class="dialog-latar tutup" id="dialog"><div class="dialog" id="dialogBox" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="fileGanti" accept=".pdf,.jpg,.jpeg,.png" hidden>
 <div id="bawah"><div id="toast" aria-live="polite"></div><div id="latar"></div></div>
 <div id="muat"><div class="putar"></div><span id="muatTeks">Memuat...</span></div>
 <div id="tip" role="tooltip"></div>
@@ -1011,6 +1024,7 @@ var IK = {
   luar: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   keluar: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
   unggah: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+  ganti: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   unduh: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
   atas: '<path d="m18 15-6-6-6 6"/>',
   bawah: '<path d="m6 9 6 6 6-6"/>',
@@ -1522,8 +1536,9 @@ function ajuMenunggu() { return (S.d.pengajuan || []).filter(function (p) { retu
 function pilData(x) {
   var st = statusKon(x), file = berfile(x);
   if (x._tunda) return '<button class="pil tunda" data-act="ruangKontrak" data-id="' + x['ID Kontrak'] + '"><b>' + namaKontrak(x) + '</b>' + periode(x.Mulai, x.Selesai) + '<span class="st">' + tandaSimpan(x) + '</span></button>';
-  return '<button class="pil ' + (file ? 'ok' : 'kurang') + '" data-tip="' + esc(labelKontrak(x) + '\n' + tgl(x.Mulai) + ' s/d ' + tgl(x.Selesai) + '\n' + st[1] + (x.Catatan ? '\n' + x.Catatan : '')) + '" data-act="ruangKontrak" data-id="' + x['ID Kontrak'] + '"><b>' + namaKontrak(x) + '</b>' + tgl(x.Mulai) + ' - ' + tgl(x.Selesai) +
+  var h = '<button class="pil ' + (file ? 'ok' : 'kurang') + '" data-tip="' + esc(labelKontrak(x) + '\n' + tgl(x.Mulai) + ' s/d ' + tgl(x.Selesai) + '\n' + st[1] + (x.Catatan ? '\n' + x.Catatan.replace(/File sebelumnya: \S+/g, 'File pernah diganti') : '')) + '" data-act="ruangKontrak" data-id="' + x['ID Kontrak'] + '"><b>' + namaKontrak(x) + '</b>' + tgl(x.Mulai) + ' - ' + tgl(x.Selesai) +
     '<span class="st">' + ikon(file ? 'cek' : 'awas', 13) + (file ? 'Lihat file' : 'File belum ada') + '</span></button>';
+  return file ? '<div class="pil-file">' + h + '<div class="pil-aksi no-print">' + aksiFile(x, '') + '</div></div>' : h;
 }
 function alurKontrak(id) {
   var v = urutKontrak(id), out = [], ujung = '';
@@ -1650,6 +1665,7 @@ function namaKontrak(x) { return esc(labelKontrak(x)); }
 function dobel(x) { return String(x.Catatan || '').indexOf(TANDA_DOBEL) >= 0; }
 function berfile(x) { return adaFileSah_(x); }
 function catatanBersih(x) { return String(x.Catatan || '').split('; ').filter(function (c) { return c && c.indexOf(TANDA_DOBEL) !== 0 && c.indexOf('Impor tab') !== 0; }).join('; '); }
+function catatanTampil(x) { return catatanBersih(x).split('; ').map(function (c) { var m = c.match(/^File sebelumnya: (https:\S+)$/); return m ? '<a class="tautan" href="' + esc(m[1]) + '" target="_blank" rel="noopener">File sebelumnya</a>' : esc(c); }).join('; '); }
 function jadwalMilik(idKar) { return S.jadwal.filter(function (x) { return !idKar || x['ID Karyawan'] === idKar; }).sort(function (a, b) { return a.Nama === b.Nama ? (a.Mulai < b.Mulai ? -1 : 1) : (a.Nama < b.Nama ? -1 : 1); }); }
 function sebabJadwal(x) { return alasanSembunyi_(x, S.semuaKontrak.filter(function (y) { return y['ID Karyawan'] === x['ID Karyawan']; })) === 'addendum' ? 'sudah digantikan addendum' : 'belum ada bukti perpanjangan'; }
 function kontrakById(id) { return S.semuaKontrak.filter(function (k) { return k['ID Kontrak'] === id; })[0]; }
@@ -1661,6 +1677,21 @@ function linkKontrak(x) { return '<button class="tautan" data-act="ruangKontrak"
 function tombolKontrak(x) {
   if (x._tunda) return tandaSimpan(x);
   return '<button class="btn sek kecil" data-act="ruangKontrak" data-id="' + esc(x['ID Kontrak']) + '">' + ikon(berfile(x) ? 'mata' : 'unggah', 16) + (berfile(x) ? 'Lihat file' : 'Unggah file') + '</button>';
+}
+var UNDUH = {};
+function tombolUnduh(b, ket, kelas, teks) {
+  if (!b || !b.id) return '';
+  return '<button class="unduh ' + kelas + (UNDUH[b.id] ? ' jalan' : '') + '" data-act="unduhBerkas" data-id="' + esc(b.id) + '" data-nama="' + esc(ket) + '"' + (teks ? '' : ' data-tip="Unduh file"') + ' aria-label="Unduh file ' + esc(ket) + '">' + ikon('unduh', 16) + '<i class="putar mini"></i>' + (teks || '') + '</button>';
+}
+function tombolGanti(x, kelas) { return '<button class="' + kelas + '" data-act="gantiFile" data-id="' + esc(x['ID Kontrak']) + '" data-tip="Ganti file" aria-label="Ganti file ' + esc(labelKontrak(x) + ' ' + x.Nama) + '">' + ikon('ganti', 16) + '</button>'; }
+function aksiFile(x, kelas) { return x._tunda || !berfile(x) ? '' : tombolUnduh(berkasKontrak(x), labelKontrak(x) + ' ' + x.Nama, kelas) + tombolGanti(x, kelas); }
+function tandaUnduh(id, jalan) {
+  if (jalan) UNDUH[id] = 1; else delete UNDUH[id];
+  document.querySelectorAll('.unduh').forEach(function (t) { if (t.dataset.id !== id) return; t.classList.toggle('jalan', !!jalan); t.setAttribute('aria-busy', !!jalan); });
+}
+function simpanKeKomputer(blob, nama) {
+  var a = document.createElement('a'), u = URL.createObjectURL(blob);
+  a.href = u; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
 }
 function tombolDok(x, k) { return x && x._tunda ? tandaSimpan(x) : tombolBerkas(x && x['File URL'], x && x.Jenis + ' ' + k['Nama Lengkap'], 'File'); }
 function tombolBerkas(url, judul, teks) {
@@ -1898,7 +1929,9 @@ function renderRuangKepala() {
   var judul = r.judul || (r.idKar ? nama(r.idKar) : (r.berkas ? r.berkas.nama : 'Kontrak'));
   var sub = r.mode === 'antre' ? r.berkas.nama : r.mode === 'kontrak' ? (S.jadwal.indexOf(kontrakById(r.id)) >= 0 ? 'Jadwal dari sheet lama' : labelKontrak(kontrakById(r.id))) : r.mode === 'baru' ? (r.perpanjang ? 'Perpanjang kontrak' : 'Kontrak baru') : 'Dokumen';
   var h = '<div class="ruang-judul"><h2 id="ruangJudul">' + esc(judul) + '</h2><span>' + esc(sub) + '</span></div><div class="ruang-aksi">';
-  if (id) h += '<a class="btn sek kecil" href="https:\/\/drive.google.com\/uc?export=download&amp;id=' + esc(id) + '" target="_blank" rel="noopener">' + ikon('unduh', 16) + 'Unduh</a><a class="btn sek kecil" href="https:\/\/drive.google.com\/file\/d\/' + esc(id) + '\/view" target="_blank" rel="noopener">' + ikon('luar', 16) + 'Buka di Google Drive</a>';
+  h += tombolUnduh(b, judul + ' ' + sub, 'btn sek kecil', 'Unduh');
+  if (b && (r.mode === 'kontrak' || r.mode === 'baru')) h += '<label class="btn sek kecil ganti-file">' + ikon('ganti', 16) + (b.file ? 'Pilih file lain' : 'Ganti file') + '<input type="file" id="fileSatu" accept=".pdf,.jpg,.jpeg,.png"></label>';
+  if (id) h += '<a class="btn sek kecil" href="https:\/\/drive.google.com\/file\/d\/' + esc(id) + '\/view" target="_blank" rel="noopener" aria-label="Buka di Google Drive">' + ikon('luar', 16) + '<span><span class="lebar">Buka di Google </span>Drive</span></a>';
   else if (b && b.url) h += '<a class="btn sek kecil" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + ikon('luar', 16) + 'Buka tautan</a>';
   el('ruangKepala').innerHTML = h + '<button class="tutup-x" data-act="tutupRuang" aria-label="Tutup">' + ikon('x', 20) + '</button></div>';
 }
@@ -1954,6 +1987,10 @@ function renderRuangForm() {
   } else if (ksl.length > 1 || (r.mode === 'baru' && ksl.length)) {
     h += '<div class="lompat" role="group" aria-label="Kontrak lain karyawan ini">' + ksl.map(function (k) { return '<button data-act="lompatKontrak" data-id="' + k['ID Kontrak'] + '"' + (k['ID Kontrak'] === r.id ? ' class="aktif" aria-current="true"' : '') + ' aria-label="' + esc(labelKontrak(k) + (berfile(k) ? ', ada file' : ', belum ada file')) + '" data-tip="' + esc(labelKontrak(k) + '\n' + periode(k.Mulai, k.Selesai) + (berfile(k) ? '\nAda file' : '\nBelum ada file')) + '">' + esc(k.Ke || '-') + (berfile(k) ? '' : '<i aria-hidden="true"></i>') + '</button>'; }).join('') + '</div>';
   }
+  if (r.lama) {
+    var ms = masalahGanti(r);
+    h += '<div class="ganti-ket"><b>File baru: ' + esc(r.berkas.nama) + '</b><span>Belum disimpan. File lama tetap ada di Google Drive.</span><button class="tautan" data-act="batalGanti">Kembali ke file lama</button></div>' + (ms.length ? '<div class="perhatian"><b>Perlu diperiksa</b><ul>' + ms.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '');
+  }
   var lain = ks.filter(function (k) { return k['ID Kontrak'] !== idRec && +k.Ke === +f.Ke; })[0], maks = ks.reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0), no = [];
   for (var n = 1; n <= Math.max(maks + 1, +f.Ke || 1); n++) { var pk = ks.filter(function (k) { return +k.Ke === n && k['ID Kontrak'] !== idRec; })[0]; no.push([n, 'Kontrak ' + n + (pk ? S.sembunyi.indexOf(pk) >= 0 ? ', dipakai kontrak tersembunyi' : ', dipakai ' + pk.Jenis + ' ' + periode(pk.Mulai, pk.Selesai) : '')]); }
   h += '<label>Kontrak ke berapa<select id="rKe">' + opsi(no, f.Ke) + '</select></label>';
@@ -1967,7 +2004,7 @@ function renderRuangForm() {
     '<div class="durasi"><span>Isi tanggal selesai:</span>' + unik([angka(S.d.pengaturan.DURASI_KONTRAK_BULAN) || 3, 3, 6, 12]).map(function (b) { return '<button class="tautan" data-act="isiDurasi" data-b="' + b + '">' + b + ' bulan</button>'; }).join('') + '</div><p class="galat-teks" id="rGalat" role="alert"></p>';
   if (r.berkas && (r.berkas.id || r.berkas.file)) h += blokBaca(r);
   if (r.mode !== 'antre') h += '<label>Catatan<input type="text" id="rCatatan" value="' + esc(f.Catatan) + '"></label>';
-  if (r.mode === 'kontrak') h += '<div class="aksi-file">' + (r.berkas ? '<label class="btn sek kecil ganti-file">' + ikon('unggah', 16) + (r.berkas.file ? 'Pilih file lain' : 'Ganti file') + '<input type="file" id="fileSatu" accept=".pdf,.jpg,.jpeg,.png"></label>' : '') + (r.berkas && !r.berkas.file ? '<button class="btn sek kecil" data-act="lepasFile">File salah, lepas</button>' : '') + '<button class="btn bahaya kecil" data-act="hapusKontrak" data-id="' + r.id + '">Hapus kontrak</button></div>';
+  if (r.mode === 'kontrak') h += '<div class="aksi-file">' + (r.berkas && !r.berkas.file ? '<button class="btn sek kecil" data-act="lepasFile">File salah, lepas</button>' : '') + '<button class="btn bahaya kecil" data-act="hapusKontrak" data-id="' + r.id + '">Hapus kontrak</button></div>';
   if (r.mode === 'kontrak' && r.berkas) {
     var tujuan = ks.filter(function (k) { return k['ID Kontrak'] !== r.id && !k._tunda; });
     if (!r.berkas.file && tujuan.length) h += '<div class="pindah"><label>File ini milik kontrak lain?<select id="rPindah"><option value="">Pilih kontrak yang benar</option>' + tujuan.map(function (k) { return '<option value="' + k['ID Kontrak'] + '">' + esc(labelKontrak(k) + ', ' + periode(k.Mulai, k.Selesai) + (k['File URL'] ? ', filenya ditukar' : '')) + '</option>'; }).join('') + '</select></label><button class="btn sek kecil" data-act="pindahFile">Pindahkan</button></div>';
@@ -1977,10 +2014,23 @@ function renderRuangForm() {
   w.innerHTML = h;
   if (fk && el(fk)) el(fk).focus();
 }
+function berkasBoleh(f) {
+  var t = !/\.(pdf|jpe?g|png)$/i.test(f.name) ? 'File harus PDF, JPG, atau PNG' : !f.size ? 'File ini kosong' : f.size > MAKS_MB * 1048576 ? 'File terlalu besar, maksimal ' + MAKS_MB + ' MB' : '';
+  if (t) toast(t, true);
+  return !t;
+}
+function masalahGanti(r) {
+  var h = r.baca.hasil || {}, u = uraiNamaFile_(r.berkas.nama), f = r.form, out = [], cari = function (n) { return n ? cariId_(S.ix, n, n) || cariMirip_(S.ix, n) : ''; };
+  var a = cari(h.nama), b = cari(u.nama), p = periodeBaca(h) || (u.periode && !u.periode.terbalik ? u.periode : null), dekat = function (x, y) { return vt(x) && vt(y) && Math.abs(selisih(x, y)) <= 3; };
+  if (a && a !== r.idKar) out.push('Nama di dokumen: ' + h.nama);
+  else if (!a && b && b !== r.idKar) out.push('Nama di file: ' + u.nama);
+  if (u.ke && u.ke !== +f.Ke) out.push('Nama file tertulis Kontrak ' + u.ke + ', sedangkan ini Kontrak ' + f.Ke);
+  if (p && p.selesai && !(dekat(p.selesai, f.Selesai) && (dekat(p.mulai, f.Mulai) || (h.semulaSelesai && dekat(tHari(h.semulaSelesai, 1), f.Mulai))))) out.push('Masa kontrak di file ' + periode(p.mulai, p.selesai) + ', di aplikasi ' + periode(f.Mulai, f.Selesai));
+  return out;
+}
 function pilihBerkasRuang(f) {
-  var r = S.r; if (!f || !r) return;
-  if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return toast('File harus PDF, JPG, atau PNG', true);
-  if (f.size > MAKS_MB * 1048576) return toast('File terlalu besar, maksimal ' + MAKS_MB + ' MB', true);
+  var r = S.r; if (!f || !r || !berkasBoleh(f)) return;
+  if (r.mode === 'kontrak' && r.berkas && !r.berkas.file) { r.lama = r.berkas; r.sebelum = [r.kotor, JSON.stringify(r.form)]; }
   var u = uraiNamaFile_(f.name);
   r.berkas = { file: f, nama: f.name }; r.kotor = true; r.namaFile = u.periode || null;
   renderRuang(); bacaRuang();
@@ -2073,7 +2123,7 @@ function tabKontrak(k, i) {
   else h += '<p class="redup kecil urut-ket">Seret baris atau pakai tombol panah untuk mengubah urutan kontrak.' + (acak ? ' <span style="color:var(--warn)">Nomor kontrak tidak mengikuti urutan tanggal.</span> <button class="tautan" data-act="urutTanggal">Urutkan menurut tanggal</button>' : '') + '</p>';
   return h + '<ol class="urut" id="urut">' + list.map(function (x, n) {
     var s = statusKon(x), id = x['ID Kontrak'];
-    return '<li draggable="' + !x._tunda + '" data-urut="' + id + '" class="' + (+x.Ke !== nomor[n] ? 'berubah' : '') + '"><span class="pegang" aria-hidden="true">' + ikon('pegang', 18) + '</span><span class="no">' + nomor[n] + '</span><div class="isi-urut"><b>Kontrak ' + nomor[n] + '</b> <span class="redup">' + esc(x.Jenis) + '</span><span class="tgl-urut">' + periode(x.Mulai, x.Selesai) + (x['Durasi Bulan'] ? ' <span class="redup">(' + x['Durasi Bulan'] + ' bulan)</span>' : '') + '</span>' + (catatanBersih(x) ? '<span class="sub redup kecil cat-urut">' + esc(catatanBersih(x)) + '</span>' : '') + '</div>' + chip(s[0], s[1]) + '<div class="aksi-urut">' + tombolKontrak(x) +
+    return '<li draggable="' + !x._tunda + '" data-urut="' + id + '" class="' + (+x.Ke !== nomor[n] ? 'berubah' : '') + '"><span class="pegang" aria-hidden="true">' + ikon('pegang', 18) + '</span><span class="no">' + nomor[n] + '</span><div class="isi-urut"><b>Kontrak ' + nomor[n] + '</b> <span class="redup">' + esc(x.Jenis) + '</span><span class="tgl-urut">' + periode(x.Mulai, x.Selesai) + (x['Durasi Bulan'] ? ' <span class="redup">(' + x['Durasi Bulan'] + ' bulan)</span>' : '') + '</span>' + (catatanBersih(x) ? '<span class="sub redup kecil cat-urut">' + catatanTampil(x) + '</span>' : '') + '</div>' + chip(s[0], s[1]) + '<div class="aksi-urut">' + tombolKontrak(x) + aksiFile(x, 'ikon-btn') +
       '<button class="ikon-btn" data-act="naik" data-id="' + id + '" id="naik-' + id + '" aria-label="Geser Kontrak ' + nomor[n] + ' ke atas"' + (n ? '' : ' disabled') + '>' + ikon('atas', 18) + '</button><button class="ikon-btn" data-act="turun" data-id="' + id + '" id="turun-' + id + '" aria-label="Geser Kontrak ' + nomor[n] + ' ke bawah"' + (n < list.length - 1 ? '' : ' disabled') + '>' + ikon('bawah', 18) + '</button>' +
       (x._tunda ? '' : '<button class="btn sek kecil" data-act="ruangKontrak" data-id="' + id + '">Ubah</button><button class="btn bahaya kecil" data-act="hapusKontrak" data-id="' + id + '">Hapus</button>') + '</div></li>';
   }).join('') + '</ol>' + ket + blokJadwal(k.ID);
@@ -2217,9 +2267,7 @@ function isiExcel(list) {
   return [kar, riw];
 }
 function exportExcel(list) {
-  var a = document.createElement('a'), u = URL.createObjectURL(buatExcel(isiExcel(list), S.d.hariIni));
-  a.href = u; a.download = 'Data Karyawan ' + PERUSAHAAN + ' ' + S.d.hariIni + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(u); }, 60000); toast(list.length + ' karyawan diekspor ke Excel');
+  simpanKeKomputer(buatExcel(isiExcel(list), S.d.hariIni), 'Data Karyawan ' + PERUSAHAAN + ' ' + S.d.hariIni + '.xlsx'); toast(list.length + ' karyawan diekspor ke Excel');
 }
 
 var BERSAMA_MULAI = 1;
@@ -2565,6 +2613,18 @@ var AKSI = {
     bukaRuang({ mode: 'kontrak', id: x['ID Kontrak'], idKar: x['ID Karyawan'], berkas: b, form: { Ke: +d.ke || x.Ke, Jenis: x.Jenis || 'PKWT', Mulai: x.Mulai, Selesai: x.Selesai, Catatan: catatanBersih(x) } });
   },
   pakaiJadwal: function (d) { var x = kontrakById(d.id); if (x) AKSI.ruangKontrak({ id: d.id, ke: milik(x['ID Karyawan']).reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0) + 1 }); },
+  unduhBerkas: function (d) {
+    var id = d.id; if (UNDUH[id]) return;
+    tandaUnduh(id, true);
+    panggilDiam('ambilFile', { id: id, unduh: true }).then(function (r) {
+      simpanKeKomputer(new Blob([base64KeBytes(r.data)], { type: r.mime }), r.nama); toast('File diunduh: ' + r.nama);
+    }).catch(function (e) { toast('File tidak terunduh. ' + (e.message || e), true); }).then(function () { tandaUnduh(id, false); });
+  },
+  gantiFile: function (d) { if (tahan(kontrakById(d.id))) return; var i = el('fileGanti'); i.value = ''; i.dataset.id = d.id; i.click(); },
+  batalGanti: function () {
+    var r = S.r; r.berkas = r.lama; r.kotor = r.sebelum[0] || r.sebelum[1] !== JSON.stringify(r.form); r.lama = null; r.namaFile = null; r.baca = { status: 'belum', hasil: null, pesan: '' };
+    renderRuang(); el('fileSatu').focus();
+  },
   lepasFile: function () {
     var r = S.r, id = r.id; if (!confirm('Lepas file ini dari kontrak? Kontraknya tetap ada dengan status file belum ada. File di Google Drive tidak dihapus.')) return;
     tutupRuang(true);
@@ -2810,6 +2870,10 @@ document.addEventListener('change', function (e) {
   var t = e.target, r = S.r;
   if (t.dataset.kf) { ubahKonfig(t, true); return; }
   if (t.id === 'fileBanyak') { terimaFile(t.files); t.value = ''; return; }
+  if (t.id === 'fileGanti') {
+    var fg = t.files[0], ig = t.dataset.id; if (!fg || !berkasBoleh(fg)) return;
+    AKSI.ruangKontrak({ id: ig }); if (S.r && S.r.id === ig) pilihBerkasRuang(fg); return;
+  }
   if (t.id === 'fileSatu') { pilihBerkasRuang(t.files[0]); return; }
   if (!r || !el('ruangForm').contains(t)) return;
   if (t.id === 'rRapikan') { r.rapikan = t.checked; return; }
