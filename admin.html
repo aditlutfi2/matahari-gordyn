@@ -320,6 +320,7 @@ button.pil:hover{border-color:var(--brand)}
 .lembar canvas,.lembar img{width:100%;max-width:900px;height:auto;background:#fff;display:block}
 .ruang-form{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:18px 20px 0;display:flex;flex-direction:column;gap:14px}
 .ruang-form label:not(.centang):not(.ganti-file):not(.pilihan label){display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.lewat{margin:-8px 0 0;color:var(--muted);font-size:13px}
 .ruang-form label .bantu{font-weight:400;color:var(--muted);font-size:12.5px}
 .ruang-form select,.ruang-form input[type=text],.ruang-form input[type=date]{width:100%;font-weight:400;font-size:15px;color:var(--ink)}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1991,9 +1992,10 @@ function renderRuangForm() {
     var ms = masalahGanti(r);
     h += '<div class="ganti-ket"><b>File baru: ' + esc(r.berkas.nama) + '</b><span>Belum disimpan. File lama tetap ada di Google Drive.</span><button class="tautan" data-act="batalGanti">Kembali ke file lama</button></div>' + (ms.length ? '<div class="perhatian"><b>Perlu diperiksa</b><ul>' + ms.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '');
   }
-  var lain = ks.filter(function (k) { return k['ID Kontrak'] !== idRec && +k.Ke === +f.Ke; })[0], maks = ks.reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0), no = [];
-  for (var n = 1; n <= Math.max(maks + 1, +f.Ke || 1); n++) { var pk = ks.filter(function (k) { return +k.Ke === n && k['ID Kontrak'] !== idRec; })[0]; no.push([n, 'Kontrak ' + n + (pk ? S.sembunyi.indexOf(pk) >= 0 ? ', dipakai kontrak tersembunyi' : ', dipakai ' + pk.Jenis + ' ' + periode(pk.Mulai, pk.Selesai) : '')]); }
+  var lain = ks.filter(function (k) { return k['ID Kontrak'] !== idRec && +k.Ke === +f.Ke; })[0], maks = ks.reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0), no = [], lewat = [];
+  for (var n = 1; n <= Math.max(maks + 1, +f.Ke || 1); n++) { var pk = ks.filter(function (k) { return +k.Ke === n && k['ID Kontrak'] !== idRec; })[0]; var tutup = pk && S.sembunyi.indexOf(pk) >= 0; if (tutup) lewat.push(n); if (tutup && n !== +f.Ke) continue; no.push([n, 'Kontrak ' + n + (pk ? (tutup ? ', sudah ada tapi disembunyikan, ' : ', dipakai ') +  + pk.Jenis + ' ' + periode(pk.Mulai, pk.Selesai) : '')]); }
   h += '<label>Kontrak ke berapa<select id="rKe">' + opsi(no, f.Ke) + '</select></label>';
+  if (lewat.length) h += '<p class="lewat">Kontrak ' + lewat.join(', ') + ' sudah ada, tetapi disembunyikan karena tahun ' + esc(aturanSembunyi_(S.d.pengaturan).tahun.join(', ')) + '. <button class="tautan" data-act="bukaKonfig">Buka Konfigurasi</button></p>';
   if (lain) {
     var bisaTukar = rec && +rec.Ke;
     if (!bisaTukar || !r.cara) r.cara = bisaTukar ? 'tukar' : 'sisip';
@@ -2613,6 +2615,7 @@ var AKSI = {
     bukaRuang({ mode: 'kontrak', id: x['ID Kontrak'], idKar: x['ID Karyawan'], berkas: b, form: { Ke: +d.ke || x.Ke, Jenis: x.Jenis || 'PKWT', Mulai: x.Mulai, Selesai: x.Selesai, Catatan: catatanBersih(x) } });
   },
   pakaiJadwal: function (d) { var x = kontrakById(d.id); if (x) AKSI.ruangKontrak({ id: d.id, ke: milik(x['ID Karyawan']).reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0) + 1 }); },
+  bukaKonfig: function () { if (S.r && !tutupRuang()) return; AKSI.hal({ h: 'konfigurasi' }); },
   unduhBerkas: function (d) {
     var id = d.id; if (UNDUH[id]) return;
     tandaUnduh(id, true);

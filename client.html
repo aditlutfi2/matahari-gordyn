@@ -143,9 +143,13 @@ td .tautan:hover{text-decoration:underline}
 .pil .st{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-weight:600;font-size:13px;color:var(--muted)}
 .utuh{white-space:nowrap}
 .pil .buka{display:inline-flex;align-items:center;gap:5px;color:var(--brand-strong)}
-.pil.kini{border-color:var(--brand-line);background:var(--brand-soft)}.pil.kini .st{color:var(--brand-strong)}
-.pil.segera{border-color:#fcd34d;background:#fffbeb}.pil.segera .st{color:#92400e}
-.pil.depan{border-style:dashed;border-color:var(--brand)}
+.pil.ada{border-color:var(--brand-line);background:var(--brand-soft)}
+.pil.tanpa{border-color:#f8dcdc;background:#fff7f7}
+.pil.kini .st{color:var(--brand-strong)}.pil.segera .st{color:#92400e}
+.pil.depan{border-style:dashed}.pil.depan.ada{border-color:var(--brand)}.pil.depan.tanpa{border-color:#eab5b5}
+.ket-warna{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 12px;color:var(--ink-2);font-size:14px}
+.ket-warna i{display:inline-block;width:18px;height:14px;border-radius:4px;border:1px solid var(--brand-line);background:var(--brand-soft);margin-right:8px;vertical-align:-2px}
+.ket-warna .tanpa i{border-color:#f0c4c4;background:#fff7f7}
 button.pil{cursor:pointer}button.pil:hover{border-color:var(--brand)}button.pil:hover .buka{text-decoration:underline;text-underline-offset:3px}
 .dok-latar{position:fixed;inset:0;z-index:60;background:rgba(15,42,34,.55);padding:24px;display:flex;justify-content:center}
 .dok{background:var(--surface);border-radius:12px;width:min(980px,100%);display:flex;flex-direction:column;overflow:hidden}
@@ -768,17 +772,18 @@ function tabel() {
 }
 function keadaan(r, x) { var t = C.d.hariIni; return x.selesai < t ? ['', 'Selesai'] : x.mulai > t ? ['depan', 'Akan datang'] : r.status === 'segera' ? ['segera', 'Segera berakhir'] : ['kini', 'Berjalan']; }
 function inisial(n) { return n.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase(); }).join(''); }
-function kartuKontrak(r, x) {
-  var s = keadaan(r, x), isi = '<b>Kontrak ' + esc(x.ke) + '<small>' + esc(x.jenis) + '</small></b><span><span class="utuh">' + tgl(x.mulai) + ' -</span> <span class="utuh">' + tgl(x.selesai) + '</span></span><span class="st">' + s[1] + (x.file ? '<span class="buka">' + ikon('mata', 15) + '<span>Lihat file</span></span>' : '') + '</span>';
-  return x.file ? '<button class="pil ' + s[0] + '" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat file Kontrak ' + esc(x.ke) + ' ' + esc(r.nama) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + ', ' + s[1] + '">' + isi + '</button>' : '<div class="pil ' + s[0] + '">' + isi + '</div>';
+function adaBerkas() { return INFO.rows.some(function (r) { return r.asal.riwayat.some(function (x) { return x.file; }); }); }
+function kartuKontrak(r, x, warna) {
+  var s = keadaan(r, x), kelas = 'pil ' + s[0] + (warna ? x.file ? ' ada' : ' tanpa' : ''), isi = '<b>Kontrak ' + esc(x.ke) + '<small>' + esc(x.jenis) + '</small></b><span><span class="utuh">' + tgl(x.mulai) + ' -</span> <span class="utuh">' + tgl(x.selesai) + '</span></span><span class="st">' + s[1] + (x.file ? '<span class="buka">' + ikon('mata', 15) + '<span>Lihat file</span></span>' : '') + '</span>';
+  return x.file ? '<button class="' + kelas + '" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat file Kontrak ' + esc(x.ke) + ' ' + esc(r.nama) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + ', ' + s[1] + '">' + isi + '</button>' : '<div class="' + kelas + '">' + isi + '</div>';
 }
 function tombolDok(r, x) { return x.file ? '<button class="lihat" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat dokumen kontrak ' + esc(x.ke) + ' ' + esc(r.nama) + '">' + ikon('mata', 17) + 'Dokumen</button>' : ''; }
 function riwayat() {
-  var l = daftar(), n = l.reduce(function (a, r) { return a + r.asal.riwayat.length; }, 0);
+  var l = daftar(), n = l.reduce(function (a, r) { return a + r.asal.riwayat.length; }, 0), warna = adaBerkas();
   if (!l.length) return '<div class="tabel kosong">Tidak ada karyawan yang cocok. Ubah kata kunci atau filter.</div>';
-  return '<ol class="rw">' + l.map(function (r, i) {
+  return (warna ? '<div class="ket-warna"><span><i></i>File kontrak sudah ada</span><span class="tanpa"><i></i>Belum ada file</span></div>' : '') + '<ol class="rw">' + l.map(function (r, i) {
     return '<li><div class="rw-kepala"><span class="rw-no">' + (i + 1) + '</span><span class="rw-inisial" aria-hidden="true">' + esc(inisial(r.nama)) + '</span><button class="rw-nama" data-act="infoOrang" data-id="' + esc(r.id) + '"><span>' + esc(r.nama) + '</span><small>' + esc(r.posisi) + ', ' + esc(r.dept) + '</small></button>' + statusOrang(r) + '</div>' +
-      (r.asal.riwayat.length ? '<ol class="alur">' + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') + '</li>';
+      (r.asal.riwayat.length ? '<ol class="alur">' + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x, warna) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') + '</li>';
   }).join('') + '</ol><p class="info-lain">' + n + ' kontrak dari ' + l.length + ' orang</p>';
 }
 function bukaDok(idOrang, idKontrak) {
