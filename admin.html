@@ -309,7 +309,19 @@ button.pil:hover{border-color:var(--brand)}
 .jatuh:focus-within{border-color:var(--brand);box-shadow:var(--focus)}
 .jatuh input,.ganti-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .jatuh.besar{margin:18px;min-height:calc(100% - 36px)}
-.dari-drive h2,.bagian h2,.antre-alat h2{font-size:16px}
+.dari-drive h2,.bagian h2,.antre-alat h2,.cari-hasil h2,.audit-atas h2{font-size:16px}
+.cari-drive{margin:0 0 26px;padding-top:20px;border-top:1px solid var(--line)}
+.cari-drive>label{font-weight:600;font-size:16px;color:var(--ink)}
+.cari-drive>p,.audit-atas p{color:var(--muted);margin:4px 0 12px;max-width:70ch}
+.cari-isi{display:flex;gap:10px;align-items:flex-start}
+.cari-isi textarea{flex:1;min-width:0;min-height:64px;resize:vertical;font-size:14px}
+.cari-hasil{margin-top:18px}.cari-hasil .alat{justify-content:space-between}
+.audit-atas{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}.audit-atas p{margin-bottom:0}.audit-atas .btn{flex-shrink:0}
+.audit-ket{margin:0 0 14px}
+.tabel-audit td{vertical-align:top}.tabel-audit td:nth-child(3){min-width:240px}
+.aksi-audit{white-space:nowrap}.aksi-audit .btn{margin:0 0 4px 4px;vertical-align:top}.tabel-audit .sel-file{min-width:190px}
+.kotak-tautan>label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}.kotak-tautan .linkbox{flex-wrap:nowrap}.kotak-tautan .linkbox input{min-width:0}
+.alur-pf{margin:0 0 12px}
 .dari-drive p{color:var(--muted);margin:4px 0 14px;max-width:52ch}
 .bagian{margin-top:28px}
 .bagian p{margin:4px 0 12px}
@@ -397,6 +409,7 @@ button.pil:hover{border-color:var(--brand)}
 .dialog.lebar{width:min(860px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column}
 .dialog.lebar .tabel{min-height:0;border:1px solid var(--line);border-radius:var(--radius-sm)}
 @media (max-width:1000px){.sumber{grid-template-columns:1fr}}
+@media (max-width:640px){.audit-atas,.cari-isi{flex-direction:column;align-items:stretch}.aksi-audit{white-space:normal}.aksi-audit .btn{margin-left:0;width:100%}}
 @media (max-width:860px){
   .ruang-latar{padding:0}.ruang{border-radius:0}
   .ruang-badan{grid-template-columns:1fr;grid-template-rows:minmax(240px,46vh) auto;overflow:auto}
@@ -805,6 +818,87 @@ function uraiNamaFile_(nama) {
   }
   return { tipe: 'LAIN', nama: '', ke: ke };
 }
+function uraiSig_(nama) {
+  var b = teks_(nama).replace(/\.pdf$/i, '').replace(/\s*\(\d+\)$/, '').split('_').map(teks_);
+  if (b.length < 4 || !/^SIG\b/i.test(b[b.length - 1]) || !/^\d{10,18}$/.test(b[0])) return null;
+  return { nik: b[0], nama: b[1], perusahaan: b.slice(2, -1).join(' ') };
+}
+function perusahaanSendiri_(s) { return /matahari|gordyn|gorden/i.test(teks_(s)); }
+function pemilikSig_(s, karyawan, ix) {
+  var k = karyawan.filter(function (x) { return nikTeks_(x['NIK KTP']) === s.nik; })[0];
+  if (k) return k.ID;
+  return perusahaanSendiri_(s.perusahaan) ? cariId_(ix, s.nama, s.nama) || cariMirip_(ix, s.nama) : '';
+}
+function idFileKontrak_(k) { return adaFileSah_(k) ? teks_(k['File ID']) || idFile_(k['File URL']) : ''; }
+function susunAudit_(files, db) {
+  var ix = buatIndeks_(db.karyawan), milik = {}, dokBy = {}, catat = {}, nik = {}, ukuran = {}, out = [];
+  db.karyawan.forEach(function (k) { if (nikTeks_(k['NIK KTP'])) nik[nikTeks_(k['NIK KTP'])] = k.ID; });
+  kontrakTampil_(db.kontrak).forEach(function (k) {
+    (milik[k['ID Karyawan']] = milik[k['ID Karyawan']] || []).push(k);
+    var id = idFileKontrak_(k); if (id && !catat[id]) catat[id] = { idKar: k['ID Karyawan'], label: 'Kontrak ' + k.Ke, kontrak: k };
+  });
+  db.dokumen.forEach(function (x) {
+    var id = idFileKontrak_(x); if (!id) return;
+    (dokBy[x['ID Karyawan']] = dokBy[x['ID Karyawan']] || []).push(x);
+    if (!catat[id]) catat[id] = { idKar: x['ID Karyawan'], label: x.Jenis, dok: x };
+  });
+  var ingat = function (f, idKar, label) { if (f.ukuran) (ukuran[f.ukuran] = ukuran[f.ukuran] || []).push({ idKar: idKar, label: label }); };
+  files.forEach(function (f) { var c = catat[f.id]; if (c) ingat(f, c.idKar, c.label); });
+  var dekat = function (a, b) { return validTgl_(a) && validTgl_(b) && Math.abs(selisihHari_(a, b)) <= 3; };
+  files.forEach(function (f) {
+    var c = catat[f.id], u = uraiNamaFile_(f.name), sig = u.tipe === 'LAIN' ? uraiSig_(f.name) : null;
+    var r = { id: f.id, name: f.name, url: f.url, asal: f.asal || '', folder: f.folder || '', folderKe: f.folderKe || 0, tipe: u.tipe === 'PF' || u.tipe === 'SP' ? 'dok' : 'kontrak', status: '', tercatat: !!c,
+      idKar: '', orang: sig ? sig.nama : u.nama, perusahaan: sig ? sig.perusahaan : u.perusahaan || '', idKontrak: '', ke: 0, jenis: '', mulai: '', selesai: '', alasan: '' };
+    out.push(r);
+    if (c) {
+      r.idKar = c.idKar; r.status = 'tercatat'; r.alasan = c.label; r.tipe = c.dok ? 'dok' : 'kontrak'; r.jenis = (c.dok || c.kontrak).Jenis;
+      if (c.kontrak) {
+        r.idKontrak = c.kontrak['ID Kontrak']; r.ke = +c.kontrak.Ke || 0; r.mulai = c.kontrak.Mulai; r.selesai = c.kontrak.Selesai;
+        if (u.ke && r.ke && u.ke !== r.ke) { r.status = 'cek'; r.alasan = 'Tercatat sebagai Kontrak ' + r.ke + ', nama filenya K' + u.ke; }
+      }
+      return;
+    }
+    r.idKar = (sig ? pemilikSig_(sig, db.karyawan, ix) : cariId_(ix, u.nama, u.nama) || cariMirip_(ix, u.nama || '') || nik[u.nik]) || '';
+    if (!r.idKar) {
+      r.status = r.orang ? 'orang' : 'baca';
+      r.alasan = r.orang ? r.orang + ' tidak ada di daftar karyawan' + (r.perusahaan && !perusahaanSendiri_(r.perusahaan) ? ', perusahaan di nama file: ' + r.perusahaan : '') : 'Nama karyawan tidak ada di nama file';
+      return;
+    }
+    var kembar = (ukuran[f.ukuran] || []).filter(function (x) { return x.idKar === r.idKar; })[0], saya = milik[r.idKar] || [], dok = dokBy[r.idKar] || [];
+    ingat(f, r.idKar, 'file ' + f.name);
+    if (u.tipe === 'PF') {
+      r.jenis = 'Personal File'; r.status = 'dok'; r.alasan = 'Belum ada Personal File di aplikasi';
+      if (dok.some(function (x) { return x.Jenis === r.jenis; })) { r.status = 'cek'; r.alasan = 'Sudah punya Personal File lain di aplikasi'; }
+    } else if (u.tipe === 'SP') {
+      r.jenis = u.jenis; r.status = 'dok'; r.alasan = u.jenis + ' belum ada di aplikasi';
+      if (u.periode && !u.periode.terbalik) { r.mulai = u.periode.mulai; r.selesai = u.periode.selesai; }
+      if (dok.some(function (x) { return x.Jenis === r.jenis && dekat(x['Tgl Mulai'], r.mulai); })) { r.status = 'salinan'; r.alasan = u.jenis + ' dengan tanggal ini sudah ada'; }
+    } else if (sig || u.tipe === 'LAIN' || (!u.periode && u.jenis !== 'Addendum')) {
+      r.ke = u.ke || r.folderKe; r.jenis = u.jenis || ''; r.status = 'baca'; r.alasan = 'Masa kontrak tidak tertulis di nama file';
+    } else if (!u.periode) {
+      r.tipe = 'dok'; r.jenis = 'Addendum'; r.status = 'dok'; r.alasan = 'Addendum tanpa masa kontrak' + (u.sisa ? ': ' + u.sisa : '');
+    } else {
+      r.jenis = u.jenis || 'PKWT'; r.mulai = u.periode.mulai; r.selesai = u.periode.terbalik ? tambahBulan_(u.periode.selesai, 12) : u.periode.selesai;
+      var s = sarankanKontrak_({ ke: u.ke || r.folderKe, mulai: r.mulai, selesai: r.selesai }, saya), k = saya.filter(function (x) { return x['ID Kontrak'] === s.id; })[0];
+      r.ke = s.ke; r.idKontrak = s.id; r.alasan = s.alasan; r.status = 'baru';
+      if (k && dekat(k.Mulai, r.mulai) && dekat(k.Selesai, r.selesai)) {
+        r.status = adaFileSah_(k) ? 'salinan' : 'isi'; if (r.status === 'isi') r.alasan = 'Kontrak ' + k.Ke + ' belum punya file';
+      } else {
+        if (k) r.status = 'beda';
+        var ujung = r.jenis === 'Addendum' ? saya.filter(function (x) { return dekat(x.Selesai, r.selesai); }) : [], kosong = ujung.filter(function (x) { return !adaFileSah_(x); })[0];
+        if (kosong) { r.status = 'isi'; r.ke = +kosong.Ke; r.idKontrak = kosong['ID Kontrak']; r.alasan = 'Tanggal akhirnya sama dengan Kontrak ' + kosong.Ke + ' yang belum punya file'; }
+        else if (ujung.length) { r.status = 'dok'; r.tipe = 'dok'; r.ke = 0; r.idKontrak = ''; r.alasan = 'Kontrak ' + ujung[0].Ke + ' dengan tanggal akhir yang sama sudah punya file, jadi disimpan sebagai dokumen Addendum'; }
+      }
+      if (u.periode.terbalik) r.alasan += '. Tahun di nama file terbalik';
+    }
+    if (kembar) {
+      var tujuan = r.status === 'isi' || r.status === 'baru' ? 'Kontrak ' + r.ke : '';
+      if (tujuan && kembar.label.indexOf('Kontrak ') === 0 && kembar.label !== tujuan) { r.status = 'cek'; r.alasan = 'Nama filenya untuk ' + tujuan + ', tetapi ukuran filenya sama persis dengan file ' + kembar.label; }
+      else { r.status = 'salinan'; r.alasan = 'Ukurannya sama persis dengan ' + (kembar.label.indexOf('file ') === 0 ? '' : 'file ') + kembar.label; }
+    }
+  });
+  return out;
+}
 function bulanDekat_(kata) {
   var k = teks_(kata).toLowerCase();
   if (BULAN_KUNCI[k] !== undefined) return BULAN_KUNCI[k];
@@ -814,7 +908,7 @@ function bulanDekat_(kata) {
   return hasil;
 }
 function bacaTeksKontrak_(teks) {
-  var s = teks_(teks).replace(/\s+/g, ' ');
+  var s = teks_(teks).replace(/\s+/g, ' ').replace(/0(?=ktober)/gi, 'O').replace(/sampal/gi, 'sampai');
   var r = { jenis: '', nama: '', nik: '', mulai: '', selesai: '', semulaSelesai: '', terbalik: false };
   if (!s) return r;
   if (/ad+end+um/i.test(s) || /diperpanjang\s+(sampai|hingga)/i.test(s)) r.jenis = 'Addendum';
@@ -1010,8 +1104,8 @@ function petaRekon_(karyawan, kontrak, dokumen, set, t) {
 }
 var MURNI_SELESAI = 1;
 var S = { d: null, hal: 'beranda', f: { q: '', status: 'AKTIF', dept: '', rem: 'belum', jendela: 0, mon: 'timeline', geser: 0, kon: 'semua', jd: 0, rk: 'kelengkapan', rkf: 'belum', rwf: 'semua' }, laci: null, laporan: '' };
-var MENU = [['Utama', [['beranda', 'Beranda', 'beranda'], ['karyawan', 'Karyawan', 'users'], ['monitoring', 'Monitoring Kontrak', 'kalender'], ['riwayat', 'Riwayat Kontrak', 'file'], ['unggah', 'Unggah Kontrak', 'unggah'], ['reminder', 'Reminder Perpanjangan', 'bel'], ['jobdesc', 'Jobdesc', 'tas']]], ['Admin', [['rekon', 'Rekon Data', 'tameng'], ['konfigurasi', 'Konfigurasi', 'atur'], ['pengaturan', 'Pengaturan', 'gir']]]];
-var SUB = { beranda: 'Gambaran karyawan dan kontrak hari ini', karyawan: 'Database lengkap karyawan Matahari Gordyn', monitoring: 'Kontrak setiap karyawan dalam satu linimasa', reminder: 'Siapa yang perlu diperpanjang, sudah, atau tidak diperpanjang', jobdesc: 'Detail tugas dan spesifikasi per posisi', riwayat: 'Kontrak 1 dan seterusnya untuk setiap karyawan, PKWT maupun addendum', unggah: 'Unggah PDF, periksa isinya, lalu pasang ke Kontrak 1, 2, dan seterusnya', rekon: 'Kelengkapan untuk client: Personal File, riwayat kontrak, data karyawan', cek: 'Data yang perlu dirapikan', konfigurasi: 'Kontrak yang ditampilkan, akses client, dan aturan kontrak', pengaturan: 'Akun, sinkron data, pengingat email, dan folder Drive' };
+var MENU = [['Utama', [['beranda', 'Beranda', 'beranda'], ['karyawan', 'Karyawan', 'users'], ['monitoring', 'Monitoring Kontrak', 'kalender'], ['riwayat', 'Riwayat Kontrak', 'file'], ['unggah', 'Unggah Kontrak', 'unggah'], ['reminder', 'Reminder Perpanjangan', 'bel'], ['jobdesc', 'Jobdesc', 'tas']]], ['Admin', [['rekon', 'Rekon Data', 'tameng'], ['audit', 'Audit Drive', 'folder'], ['konfigurasi', 'Konfigurasi', 'atur'], ['pengaturan', 'Pengaturan', 'gir']]]];
+var SUB = { beranda: 'Gambaran karyawan dan kontrak hari ini', karyawan: 'Database lengkap karyawan Matahari Gordyn', monitoring: 'Kontrak setiap karyawan dalam satu linimasa', reminder: 'Siapa yang perlu diperpanjang, sudah, atau tidak diperpanjang', jobdesc: 'Detail tugas dan spesifikasi per posisi', riwayat: 'Kontrak 1 dan seterusnya untuk setiap karyawan, PKWT maupun addendum', unggah: 'Unggah PDF, periksa isinya, lalu pasang ke Kontrak 1, 2, dan seterusnya', rekon: 'Kelengkapan untuk client: Personal File, riwayat kontrak, data karyawan', cek: 'Data yang perlu dirapikan', audit: 'File PKWT dan Personal File di Google Drive yang belum masuk aplikasi', konfigurasi: 'Kontrak yang ditampilkan, akses client, dan aturan kontrak', pengaturan: 'Akun, sinkron data, pengingat email, dan folder Drive' };
 var JENIS_DOK = ['Personal File', 'SP 1', 'SP 2', 'SP 3', 'KTP', 'KK', 'Ijazah', 'Surat Lamaran', 'Addendum', 'Surat Keterangan', 'Lainnya'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -1487,8 +1581,8 @@ HAL.cek = function () {
   }).join('') + '</div>';
 };
 
-var LABEL_SET = { URL_PORTAL: ['Link portal karyawan', 'Link publik untuk pengkinian data, bukti TTD, dan scan PKWT'], EMAIL_PENGINGAT: ['Email pengingat', 'Kosong = email pemilik aplikasi'], DRIVE_ROOT_ID: ['Folder Drive induk', 'ID atau tautan folder dokumen karyawan'], FOLDER_PKWT_ID: ['Folder PKWT', 'ID atau tautan folder yang berisi KONTRAK 1, KONTRAK 2, dan seterusnya'] };
-var OPSI_CLIENT = [['CLIENT_KARYAWAN', 'Menu Karyawan', 'Tabel nama, posisi, masa kerja, dan status kontrak'], ['CLIENT_JADWAL', 'Menu Jadwal kontrak', 'Linimasa kontrak per karyawan'], ['CLIENT_EXCEL', 'Tombol Unduh Excel', 'Isinya mengikuti yang boleh dilihat client'], ['CLIENT_RIWAYAT', 'Riwayat kontrak', 'Menu Riwayat kontrak dan riwayat di rincian karyawan'], ['FILE_CLIENT', 'Lihat dokumen kontrak', 'Isi PKWT bisa memuat NIK, alamat, dan upah'], ['CLIENT_UNDUH_DOK', 'Tombol unduh dokumen', 'Bila dimatikan, dokumen hanya untuk dilihat di layar']];
+var LABEL_SET = { FOLDER_AUDIT_ID: ['Folder PKWT gabungan', 'ID atau tautan folder PKWT semua client Shelter. Hanya dibaca oleh Audit Drive'], URL_PORTAL: ['Link portal karyawan', 'Link publik untuk pengkinian data, bukti TTD, dan scan PKWT'], EMAIL_PENGINGAT: ['Email pengingat', 'Kosong = email pemilik aplikasi'], DRIVE_ROOT_ID: ['Folder Drive induk', 'ID atau tautan folder dokumen karyawan'], FOLDER_PKWT_ID: ['Folder PKWT', 'ID atau tautan folder yang berisi KONTRAK 1, KONTRAK 2, dan seterusnya'] };
+var OPSI_CLIENT = [['CLIENT_KARYAWAN', 'Menu Karyawan', 'Tabel nama, posisi, masa kerja, dan status kontrak'], ['CLIENT_JADWAL', 'Menu Jadwal kontrak', 'Linimasa kontrak per karyawan'], ['CLIENT_EXCEL', 'Tombol Unduh Excel', 'Isinya mengikuti yang boleh dilihat client'], ['CLIENT_RIWAYAT', 'Riwayat kontrak', 'Menu Riwayat kontrak dan riwayat di rincian karyawan'], ['FILE_CLIENT', 'Lihat dokumen kontrak', 'Isi PKWT bisa memuat NIK, alamat, dan upah'], ['CLIENT_PF', 'Personal File', 'Tampil sebelum Kontrak 1. Isinya bisa memuat KTP, KK, dan ijazah'], ['CLIENT_UNDUH_DOK', 'Tombol unduh dokumen', 'Bila dimatikan, dokumen hanya untuk dilihat di layar']];
 function drafKonfig() {
   var p = S.d.pengaturan, a = aturanSembunyi_(p), o = { tahun: a.tahun.slice(), dasar: a.kolom === 'Selesai' ? 'selesai' : 'mulai', hari: hp(), durasi: angka(p.DURASI_KONTRAK_BULAN) || 3 };
   OPSI_CLIENT.forEach(function (x) { o[x[0]] = x[0] === 'FILE_CLIENT' ? (S.d.akunClient || {}).file !== false : p[x[0]] !== 'tidak'; }); return o;
@@ -1508,7 +1602,7 @@ HAL.konfigurasi = function () {
     '<div class="form"><label>Tahun dihitung dari<select data-kf="dasar" id="kf-dasar">' + opsi([['mulai', 'Tanggal mulai kontrak'], ['selesai', 'Tanggal selesai kontrak']], o.dasar) + '</select></label></div>' +
     '<p class="kf-hasil" role="status">' + (o.tahun.length ? '<b>' + hilang.length + ' kontrak dari ' + orangDari(hilang) + ' karyawan disembunyikan.</b> ' + (lintas ? lintas + ' di antaranya mulai dan berakhir di tahun yang berbeda. ' : '') + (tetap ? tetap + ' kontrak lain tetap tampil karena belum berakhir. ' : '') + 'Data dan filenya tidak dihapus, nomor kontrak tidak berubah, dan pengingat tetap menghitungnya.' : 'Semua kontrak ditampilkan.') + '</p></div></div>';
   h += '<div class="kartu"><div class="kartu-kepala"><div><h2>Yang boleh dilihat client</h2><p>Halaman Ringkasan selalu tampil</p></div><div class="kanan"><a class="tautan" href="' + esc(window.MG_API ? 'client.html?pratinjau=1' : S.d.urlApp ? S.d.urlApp + '?page=client' : '#') + '"' + (window.MG_API ? '' : ' target="_blank" rel="noopener"') + '>Lihat tampilan client</a></div></div><div class="kartu-isi kf-client">' + OPSI_CLIENT.map(function (x) {
-    var mati = (x[0] === 'FILE_CLIENT' && !o.CLIENT_RIWAYAT) || (x[0] === 'CLIENT_UNDUH_DOK' && !(o.CLIENT_RIWAYAT && o.FILE_CLIENT));
+    var mati = (x[0] === 'FILE_CLIENT' && !o.CLIENT_RIWAYAT) || ((x[0] === 'CLIENT_UNDUH_DOK' || x[0] === 'CLIENT_PF') && !(o.CLIENT_RIWAYAT && o.FILE_CLIENT));
     return '<label class="centang' + (mati ? ' mati' : '') + '"><input type="checkbox" data-kf="' + x[0] + '" id="kf-' + x[0] + '"' + (o[x[0]] && !mati ? ' checked' : '') + (mati ? ' disabled' : '') + '><span>' + x[1] + '<small>' + x[2] + '</small></span></label>';
   }).join('') + '</div></div>';
   h += '<div class="kartu"><div class="kartu-kepala"><div><h2>Aturan kontrak</h2></div></div><div class="kartu-isi"><div class="form"><label>Peringatan sebelum berakhir (hari)<input type="number" min="1" max="365" inputmode="numeric" data-kf="hari" id="kf-hari" value="' + esc(o.hari) + '"><span class="bantu">Dipakai untuk status "Segera habis" dan email pengingat</span></label><label>Durasi perpanjangan bawaan (bulan)<input type="number" min="1" max="60" inputmode="numeric" data-kf="durasi" id="kf-durasi" value="' + esc(o.durasi) + '"><span class="bantu">Terisi otomatis saat menekan Perpanjang</span></label></div></div></div>';
@@ -1557,15 +1651,25 @@ function pilData(x) {
     '<span class="st">' + ikon(file ? 'cek' : 'awas', 13) + (file ? 'Lihat file' : 'File belum ada') + '</span></button>';
   return file ? '<div class="pil-file">' + h + '<div class="pil-aksi no-print">' + aksiFile(x, '') + '</div></div>' : h;
 }
+function pfMilik(id) { return (S.dokBy[id] || []).filter(function (x) { return x.Jenis === 'Personal File' && (x._tunda || berfile(x)); }); }
+function pilPf(id) {
+  var k = S.kById[id], l = pfMilik(id), n = 0;
+  if (!l.length) return k && k.Status === 'AKTIF' ? '<button class="pil kurang" data-act="tambahPf" data-id="' + id + '" aria-label="Tambah Personal File ' + esc(nama(id)) + '"><b>Personal File</b><span class="st">' + ikon('awas', 13) + 'File belum ada</span></button>' : '';
+  return l.map(function (x) {
+    var j = 'Personal File' + (l.length > 1 ? ' ' + (++n) : ''), judul = j + ' ' + nama(id);
+    if (x._tunda) return '<div class="pil tunda"><b>' + j + '</b><span class="st">' + tandaSimpan(x) + '</span></div>';
+    return '<div class="pil-file"><button class="pil ok" data-act="lihatBerkas" data-url="' + esc(x['File URL']) + '" data-judul="' + esc(judul) + '" aria-label="Lihat ' + esc(judul) + '"><b>' + j + '</b><span class="st">' + ikon('cek', 13) + 'Lihat file</span></button><div class="pil-aksi no-print">' + tombolUnduh({ id: x['File ID'] || idFile_(x['File URL']) }, judul, '') + '</div></div>';
+  }).join('');
+}
 function alurKontrak(id) {
-  var v = urutKontrak(id), out = [], ujung = '';
+  var v = urutKontrak(id), out = [], ujung = '', pf = pilPf(id); if (pf) out.push(pf);
   v.forEach(function (x) {
     if (ujung && vt(x.Mulai)) { var gap = selisih(ujung, x.Mulai) - 1; if (gap > 3) out.push('<div class="pil jeda"><b>Jeda ' + gap + ' hari</b>' + tgl(tHari(ujung, 1)) + ' - ' + tgl(tHari(x.Mulai, -1)) + '</div>'); }
     out.push(pilData(x));
     if (vt(x.Selesai) && (!ujung || x.Selesai > ujung)) ujung = x.Selesai;
   });
   var dr = pilDrive(id); if (dr) out.push(dr);
-  if (!out.length) out.push('<span class="redup kecil pil-kosong">' + (sembunyiMilik(id).length ? 'Semua kontraknya disembunyikan.' : 'Belum ada kontrak tercatat.') + '</span>');
+  if (!v.length && !dr) out.push('<span class="redup kecil pil-kosong">' + (sembunyiMilik(id).length ? 'Semua kontraknya disembunyikan.' : 'Belum ada kontrak tercatat.') + '</span>');
   return '<div class="alur">' + out.join('') + pilTambah(id) + '</div>';
 }
 function pilTambah(id) {
@@ -1717,9 +1821,10 @@ function tombolBerkas(url, judul, teks) {
 }
 function pesanDrive(l) {
   return (l && l.gagal && l.gagal.length ? '. File di Drive belum disamakan: ' + l.gagal.join('; ') : '') +
-    (l && l.beda && l.beda.length ? '. Periksa tanggalnya, tidak sama dengan nama file di Drive. ' + l.beda.join('; ') : '');
+    (l && l.beda && l.beda.length ? '. Periksa tanggalnya, tidak sama dengan nama file di Drive. ' + l.beda.join('; ') : '') +
+    (l && l.tetap && l.tetap.length ? '. File tetap di folder asalnya' : '');
 }
-function adaPesanDrive(l) { return !!pesanDrive(l); }
+function adaPesanDrive(l) { return !!l && !!((l.gagal || []).length + (l.beda || []).length); }
 function panggilDiam(aksi, data) {
   return kirimServer(aksi, idAsli(data)).then(function (r) { if (r && r.ok) return r.hasil; var e = new Error((r && r.pesan) || 'Gagal memproses'); e.server = !!r; throw e; }, function (e) { throw new Error((e && e.message) || String(e)); });
 }
@@ -1769,14 +1874,18 @@ S.antre = []; S.beda = null; S.r = null; S.nomorAntre = 0;
 
 function susunItem(it) {
   var u = it.u, h = it.baca.hasil || {}, ix = S.ix, masalah = [];
-  var dariNama = cariId_(ix, u.nama, u.nama) || cariMirip_(ix, u.nama || ''), dariIsi = h.nama ? cariId_(ix, h.nama, h.nama) || cariMirip_(ix, h.nama) : '';
+  var dariNama = it.sig ? pemilikSig_(it.sig, S.d.karyawan, ix) : cariId_(ix, u.nama, u.nama) || cariMirip_(ix, u.nama || ''), dariIsi = h.nama ? cariId_(ix, h.nama, h.nama) || cariMirip_(ix, h.nama) : '';
   if (!dariIsi && h.nik) { var kn = S.d.karyawan.filter(function (k) { return k['NIK KTP'] === h.nik; })[0]; dariIsi = kn ? kn.ID : ''; }
   it.idKar = it.idKarManual || dariNama || dariIsi || '';
   var isi = periodeBaca(h), nm = u.periode && !u.periode.terbalik ? { mulai: u.periode.mulai, selesai: u.periode.selesai } : null, p = isi || nm || { mulai: '', selesai: '' };
   var ke = u.ke || it.folderKe || 0;
   it.saran = it.idKar ? sarankanKontrak_({ ke: ke, mulai: p.mulai, selesai: p.selesai }, milik(it.idKar)) : null;
-  if (!it.diubah) it.form = { target: it.saran && it.saran.mode === 'ada' ? it.saran.id : '', Ke: it.saran ? it.saran.ke : ke || 1, Jenis: h.jenis || u.jenis || 'PKWT', Mulai: p.mulai, Selesai: p.selesai };
+  var tuju = it.sasaran && kontrakById(it.sasaran);
+  if (tuju && it.idKar === tuju['ID Karyawan'] && !berfile(tuju)) it.saran = { mode: 'ada', id: it.sasaran, ke: +tuju.Ke, aman: false, alasan: 'Tanggal akhirnya sama dengan Kontrak ' + tuju.Ke + '. Tanggal di aplikasi dipertahankan' }; else tuju = null;
+  if (!it.diubah && tuju && vt(tuju.Mulai) && vt(tuju.Selesai)) it.form = { target: it.sasaran, Ke: tuju.Ke, Jenis: h.jenis || u.jenis || tuju.Jenis, Mulai: tuju.Mulai, Selesai: tuju.Selesai };
+  else if (!it.diubah) it.form = { target: it.saran && it.saran.mode === 'ada' ? it.saran.id : '', Ke: it.saran ? it.saran.ke : ke || 1, Jenis: h.jenis || u.jenis || 'PKWT', Mulai: p.mulai, Selesai: p.selesai };
   if (!it.idKar) masalah.push('Karyawan' + (h.nama || u.nama ? ' "' + (h.nama || u.nama) + '"' : '') + ' tidak ada di database');
+  if (it.sig && !perusahaanSendiri_(it.sig.perusahaan)) masalah.push('Perusahaan di nama file: ' + it.sig.perusahaan);
   if (!p.mulai) masalah.push('Tanggal belum terbaca');
   if (h.terbalik) masalah.push('Tanggal selesai di dokumen lebih awal dari tanggal mulai');
   if (isi && nm && (Math.abs(selisih(isi.mulai, nm.mulai)) > 3 || Math.abs(selisih(isi.selesai, nm.selesai)) > 3)) masalah.push('Tanggal di dokumen berbeda dengan nama file');
@@ -1792,7 +1901,8 @@ function susunItem(it) {
 }
 function tambahAntre(o) {
   o.kunci = 'f' + (++S.nomorAntre); o.u = uraiNamaFile_(o.nama); o.baca = { status: 'belum', hasil: null, pesan: '' };
-  if (o.u.tipe !== 'KONTRAK') o.u = { ke: o.u.ke || 0, nama: '', jenis: '', periode: null };
+  o.sig = o.u.tipe === 'LAIN' ? uraiSig_(o.nama) : null;
+  if (o.u.tipe !== 'KONTRAK') o.u = { ke: o.u.ke || 0, nama: o.sig ? o.sig.nama : '', jenis: '', periode: null };
   o.berkas = o.file ? { file: o.file, nama: o.nama } : { id: o.driveId, url: o.url, nama: o.nama };
   susunItem(o); S.antre.push(o); return o;
 }
@@ -1823,8 +1933,71 @@ function terimaFile(daftar) {
 
 HAL.unggah = function () {
   return bannerKosong() + '<div class="sumber"><label class="jatuh" id="jatuh"><input type="file" id="fileBanyak" multiple accept=".pdf,.jpg,.jpeg,.png">' + ikon('unggah', 26) + '<b>Pilih file PKWT atau addendum</b><span>atau seret ke sini, bisa banyak sekaligus. PDF, JPG, PNG, maksimal ' + MAKS_MB + ' MB per file.</span></label>' +
-    '<div class="dari-drive"><h2>Folder PKWT di Google Drive</h2><p>Cari file yang sudah ada di folder KONTRAK 1, KONTRAK 2, dan seterusnya tetapi belum tercatat di aplikasi.</p><div class="alat" style="margin:0"><button class="btn sek" data-act="periksaDrive">' + ikon('folder', 18) + 'Periksa folder</button><a class="tautan" href="' + esc(S.d.urlFolderPkwt) + '" target="_blank" rel="noopener">Buka folder</a></div></div></div><div id="antre">' + isiAntre() + '</div>';
+    '<div class="dari-drive"><h2>Folder PKWT di Google Drive</h2><p>Cari file yang sudah ada di folder KONTRAK 1, KONTRAK 2, dan seterusnya tetapi belum tercatat di aplikasi.</p><div class="alat" style="margin:0"><button class="btn sek" data-act="periksaDrive">' + ikon('folder', 18) + 'Periksa folder</button><a class="tautan" href="' + esc(S.d.urlFolderPkwt) + '" target="_blank" rel="noopener">Buka folder</a></div></div></div>' + kotakCari() + '<div id="antre">' + isiAntre() + '</div>';
 };
+var AUDIT = { data: null, jalan: false, galat: '', tab: 'masuk', teks: '', cari: null, mencari: false };
+var TAB_AUDIT = [['masuk', 'Belum masuk', ['isi', 'baru', 'dok', 'baca']], ['cek', 'Perlu dicek', ['cek', 'beda', 'orang']], ['tanpa', 'Kontrak tanpa file', []], ['salinan', 'Salinan', ['salinan']], ['tercatat', 'Sudah tercatat', ['tercatat']]];
+var CAP_AUDIT = { isi: ['Berjalan', 'Kontrak tanpa file'], baru: ['Berjalan', 'Kontrak baru'], dok: ['Berjalan', 'Dokumen'], baca: ['Segera habis', 'Baca isi file'], cek: ['Segera habis', 'Perlu dicek'], beda: ['Segera habis', 'Tanggal berbeda'], orang: ['Habis', 'Bukan karyawan'], salinan: ['Nonaktif', 'Salinan'], tercatat: ['Berjalan', 'Tercatat'] };
+function barisAudit(files) { return susunAudit_(files, { karyawan: S.d.karyawan, kontrak: S.semuaKontrak, dokumen: S.d.dokumen }); }
+function isiTabAudit(baris, t) { var s = TAB_AUDIT.filter(function (x) { return x[0] === t; })[0][2]; return baris.filter(function (r) { return s.indexOf(r.status) >= 0; }); }
+function cariAudit(id) {
+  var f = ((AUDIT.cari || {}).file || []).concat((AUDIT.data || {}).files || []).filter(function (x) { return x.id === id; })[0];
+  return f ? barisAudit([f].concat(((AUDIT.data || {}).files || []).filter(function (x) { return x.id !== id; }))).filter(function (r) { return r.id === id; })[0] : null;
+}
+function antreDrive(id) { return S.antre.filter(function (x) { return x.driveId === id; })[0]; }
+function bisaPasang(r) { return !r.tercatat && r.tipe === 'kontrak' && r.status !== 'salinan'; }
+function namaAudit(r) { return r.idKar ? nama(r.idKar) : r.orang || ''; }
+function tabelAudit(l) {
+  return '<div class="kartu tabel tabel-audit"><table><thead><tr><th>Karyawan</th><th>File di Drive</th><th>Keterangan</th><th></th></tr></thead><tbody>' + l.map(function (r) {
+    var c = CAP_AUDIT[r.status], it = antreDrive(r.id), t = r.tipe === 'dok' ? r.jenis : (r.ke ? 'Kontrak ' + r.ke + (r.jenis ? ' (' + r.jenis + ')' : '') : '');
+    var a = '<button class="btn sek kecil" data-act="lihatBerkas" data-url="' + esc(r.url) + '" data-judul="' + esc(r.name) + '" aria-label="Lihat ' + esc(r.name) + '">' + ikon('mata', 16) + 'Lihat</button>';
+    if (it) a += ' <button class="btn sek kecil" data-act="periksaItem" data-k="' + it.kunci + '">Periksa di daftar unggah</button>';
+    else if (bisaPasang(r)) a += ' <button class="btn kecil" data-act="pasangAudit" data-f="' + esc(r.id) + '">Periksa dan pasang</button>';
+    else if (!r.tercatat && r.tipe === 'dok' && r.idKar && r.status !== 'salinan') a += ' <button class="btn kecil" data-act="simpanAudit" data-f="' + esc(r.id) + '">Simpan ' + esc(r.jenis) + '</button>';
+    else if (r.tercatat && r.status === 'cek') a += ' <button class="btn sek kecil" data-act="ruangKontrak" data-id="' + esc(r.idKontrak) + '">Buka kontrak</button>';
+    return '<tr><td>' + (r.idKar ? '<span class="nama">' + esc(nama(r.idKar)) + '</span>' + ((S.kById[r.idKar] || {}).Status === 'AKTIF' ? '' : '<span class="sub">Nonaktif</span>') : '<span class="redup">' + esc(r.orang || 'Belum diketahui') + '</span>') + '</td>' +
+      '<td class="sel-file">' + esc(r.name) + '<span class="sub">' + esc(r.asal === 'lain' ? 'Folder PKWT gabungan' : r.folder) + '</span></td>' +
+      '<td>' + chip(c[0], c[1]) + (t ? ' <b>' + esc(t) + '</b>' : '') + (vt(r.mulai) ? '<span class="sub">' + periode(r.mulai, r.selesai) + '</span>' : '') + '<span class="sub">' + esc(r.alasan) + '</span></td><td class="kanan aksi-audit">' + a + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+}
+function tanpaFile() { return S.d.kontrak.filter(function (x) { return !berfile(x); }).sort(function (a, b) { var p = (S.kById[a['ID Karyawan']] || {}).Status === 'AKTIF' ? 0 : 1, q = (S.kById[b['ID Karyawan']] || {}).Status === 'AKTIF' ? 0 : 1; return p - q || (a.Nama === b.Nama ? a.Ke - b.Ke : a.Nama < b.Nama ? -1 : 1); }); }
+function tabelTanpa(l, baris) {
+  return '<div class="kartu tabel tabel-audit"><table><thead><tr><th>Karyawan</th><th>Kontrak</th><th>Di Drive</th><th></th></tr></thead><tbody>' + l.map(function (x) {
+    var r = baris.filter(function (y) { return !y.tercatat && y.idKontrak === x['ID Kontrak']; })[0], calon = r ? 0 : baris.filter(function (y) { return y.status === 'baca' && y.idKar === x['ID Karyawan']; }).length;
+    return '<tr><td><span class="nama">' + esc(nama(x['ID Karyawan'])) + '</span>' + ((S.kById[x['ID Karyawan']] || {}).Status === 'AKTIF' ? '' : '<span class="sub">Nonaktif</span>') + '</td><td>' + namaKontrak(x) + '<span class="sub">' + periode(x.Mulai, x.Selesai) + '</span></td><td>' +
+      (r ? esc(r.name) + '<span class="sub">' + esc(r.alasan) + '</span>' : calon ? calon + ' file atas nama ini belum dibaca isinya' : '<span class="redup">Tidak ditemukan</span>') + '</td><td class="kanan aksi-audit">' + tombolKontrak(x) + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+}
+HAL.audit = function () {
+  var d = AUDIT.data, h = '<div class="audit-atas"><div><h2>Bandingkan isi Google Drive dengan aplikasi</h2><p>Yang diperiksa folder Personal File dan PKWT Matahari Gordyn, serta file Matahari Gordyn di folder PKWT gabungan. Pemeriksaan ini tidak mengubah kontrak yang sudah terpasang.</p></div><button class="btn" data-act="auditDrive"' + (AUDIT.jalan ? ' disabled' : '') + '>' + (AUDIT.jalan ? '<i class="putar mini"></i>Memeriksa Drive' : ikon('folder', 18) + (d ? 'Periksa lagi' : 'Periksa Drive')) + '</button></div>';
+  if (AUDIT.galat) h += '<div class="perhatian mb" role="alert"><b>Pemeriksaan gagal</b><br>' + esc(AUDIT.galat) + '</div>';
+  if (!d) return h + '<div class="kartu"><div class="kosong"><b>' + (AUDIT.jalan ? 'Membaca daftar file di Drive' : 'Belum diperiksa') + '</b>' + (AUDIT.jalan ? 'Folder gabungan berisi ribuan file, jadi bisa sampai 1 menit. Halaman lain tetap bisa dipakai.' : 'Hasilnya muncul di sini.') + '</div></div>';
+  var semua = barisAudit(d.files), saring = function (l, f) { return l.filter(function (x) { return cocokQ(f(x)); }); }, t = AUDIT.tab, kosong = tanpaFile();
+  h += (d.galat ? '<div class="perhatian mb" role="alert">' + esc(d.galat) + '</div>' : '') + '<p class="redup kecil audit-ket">' + d.jumlah.mg + ' file di folder Matahari Gordyn dan ' + d.jumlah.lain + ' file di folder gabungan diperiksa pada ' + tgl(d.waktu.slice(0, 10)) + ' pukul ' + esc(d.waktu.slice(11).replace(':', '.')) + '. ' + d.files.length + ' milik Matahari Gordyn.</p>';
+  h += '<div class="alat"><div class="seg" role="tablist">' + TAB_AUDIT.map(function (x) { return '<button role="tab" aria-selected="' + (t === x[0]) + '" class="' + (t === x[0] ? 'aktif' : '') + '" data-act="tabAudit" data-k="' + x[0] + '">' + x[1] + '<span class="n">' + (x[0] === 'tanpa' ? kosong.length : isiTabAudit(semua, x[0]).length) + '</span></button>'; }).join('') + '</div></div>';
+  h += '<div class="alat">' + cariBox('Cari nama atau file...') + '<button class="btn sek" data-act="excelAudit">' + ikon('unduh', 18) + 'Unduh Excel audit</button>';
+  if (t === 'tanpa') { kosong = saring(kosong, function (x) { return x.Nama; }); return h + '</div>' + (kosong.length ? tabelTanpa(kosong, semua) : '<div class="kartu"><div class="kosong"><b>Semua kontrak sudah punya file</b></div></div>'); }
+  var l = saring(isiTabAudit(semua, t), function (r) { return namaAudit(r) + ' ' + r.name; }).sort(function (a, b) { return namaAudit(a) < namaAudit(b) ? -1 : namaAudit(a) > namaAudit(b) ? 1 : a.ke - b.ke; }), siap = t === 'masuk' ? l.filter(function (r) { return bisaPasang(r) && !antreDrive(r.id); }) : [];
+  h += (siap.length > 1 ? '<button class="btn sek" data-act="antreAudit">Masukkan ' + siap.length + ' kontrak ke daftar unggah</button>' : '') + '</div>';
+  return h + (l.length ? tabelAudit(l) : '<div class="kartu"><div class="kosong"><b>' + (S.f.q ? 'Tidak ada yang cocok' : 'Tidak ada file di bagian ini') + '</b></div></div>');
+};
+function keAntre(r, f) { return antreDrive(r.id) || tambahAntre({ driveId: r.id, url: r.url, nama: r.name, folderKe: r.folderKe, sasaran: r.status === 'isi' ? r.idKontrak : '' }); }
+function kotakCari() {
+  var c = AUDIT.cari, l = c ? barisAudit(c.file.concat(((AUDIT.data || {}).files || []).filter(function (x) { return !c.file.some(function (y) { return y.id === x.id; }); }))).filter(function (r) { return c.file.some(function (y) { return y.id === r.id; }); }) : [];
+  return '<div class="cari-drive" id="cariDrive"><label for="tautanDrive">Ambil dari tautan Google Drive</label><p>Tempel tautan file atau folder, satu per baris. Nama karyawan juga bisa, nanti dicarikan di Drive.</p><div class="cari-isi"><textarea id="tautanDrive" rows="2"' + (AUDIT.mencari ? ' disabled' : '') + '>' + esc(AUDIT.teks) + '</textarea><button class="btn" data-act="cariDrive"' + (AUDIT.mencari ? ' disabled' : '') + '>' + (AUDIT.mencari ? '<i class="putar mini"></i>Mencari' : ikon('cari', 18) + 'Ambil') + '</button></div>' +
+    (c && (l.length || c.gagal.length) ? '<div class="cari-hasil"><div class="alat"><h2>Hasil dari Drive</h2><button class="tautan" data-act="tutupCari">Tutup hasil</button></div>' + (c.gagal.length ? '<div class="perhatian mb"><ul>' + c.gagal.map(function (g) { return '<li>' + esc(g.teks.length > 80 ? g.teks.slice(0, 80) + '...' : g.teks) + ': ' + esc(g.pesan) + '</li>'; }).join('') + '</ul></div>' : '') + (l.length ? tabelAudit(l) : '') + '</div>' : '') + '</div>';
+}
+function gambarCari() { var w = el('cariDrive'); if (w && S.hal === 'unggah') w.outerHTML = kotakCari(); }
+function isiExcelAudit() {
+  var semua = barisAudit(AUDIT.data.files), tab = {}, baris = function (l) { return l.map(function (r, n) { return [n + 1, namaAudit(r), r.idKar ? S.kById[r.idKar].Status : 'Tidak ada di aplikasi', CAP_AUDIT[r.status][1], r.jenis || (r.tipe === 'kontrak' ? 'Kontrak' : ''), r.ke || '', r.mulai, r.selesai, r.alasan, r.name, r.asal === 'lain' ? 'Folder PKWT gabungan' : r.folder, urlSah(r.url)]; }); };
+  TAB_AUDIT.forEach(function (x) { tab[x[0]] = isiTabAudit(semua, x[0]).sort(function (a, b) { return namaAudit(a) < namaAudit(b) ? -1 : 1; }); });
+  var kolom = [['No', 'angka'], ['Karyawan'], ['Status Karyawan'], ['Hasil'], ['Jenis'], ['Kontrak Ke', 'angka'], ['Mulai', 'tgl'], ['Selesai', 'tgl'], ['Keterangan'], ['Nama File'], ['Folder'], ['File', 'link']];
+  var pf = aktif().filter(function (k) { return !pfMilik(k.ID).length; });
+  return [{ nama: 'Belum Masuk', beku: 2, kolom: kolom, baris: baris(tab.masuk) }, { nama: 'Perlu Dicek', beku: 2, kolom: kolom, baris: baris(tab.cek) },
+    { nama: 'Kontrak Tanpa File', beku: 2, kolom: [['No', 'angka'], ['Karyawan'], ['Status Karyawan'], ['Kontrak Ke', 'angka'], ['Jenis'], ['Mulai', 'tgl'], ['Selesai', 'tgl'], ['File di Drive']], baris: tanpaFile().map(function (x, n) { var r = semua.filter(function (y) { return !y.tercatat && y.idKontrak === x['ID Kontrak']; })[0]; return [n + 1, nama(x['ID Karyawan']), S.kById[x['ID Karyawan']].Status, x.Ke, x.Jenis, x.Mulai, x.Selesai, r ? r.name : 'Tidak ditemukan']; }) },
+    { nama: 'Tanpa Personal File', beku: 2, kolom: [['No', 'angka'], ['Karyawan'], ['Posisi'], ['File di Drive']], baris: pf.map(function (k, n) { var r = semua.filter(function (y) { return !y.tercatat && y.idKar === k.ID && y.jenis === 'Personal File'; })[0]; return [n + 1, k['Nama Lengkap'], k.Posisi, r ? r.name : 'Tidak ditemukan']; }) },
+    { nama: 'Salinan', beku: 2, kolom: kolom, baris: baris(tab.salinan) }, { nama: 'Sudah Tercatat', beku: 2, kolom: kolom, baris: baris(tab.tercatat) }];
+}
 var DRIVE = { belum: [], kosong: {}, baca: {}, baru: [], cari: '', jalan: false, lagi: null, segar: 0 };
 function tanpaKontrak() { return aktif().filter(function (k) { return !/^SEMENTARA/.test(k.ID) && !milik(k.ID).length; }).map(function (k) { return k.ID; }); }
 function cekDrive(idBaru) {
@@ -2008,6 +2181,7 @@ function renderRuangForm() {
     var ms = masalahGanti(r);
     h += '<div class="ganti-ket"><b>File baru: ' + esc(r.berkas.nama) + '</b><span>Belum disimpan. File lama tetap ada di Google Drive.</span><button class="tautan" data-act="batalGanti">Kembali ke file lama</button></div>' + (ms.length ? '<div class="perhatian"><b>Perlu diperiksa</b><ul>' + ms.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '');
   }
+  if (r.mode !== 'antre' && !r.berkas) h += kotakTautan(r);
   var lain = ks.filter(function (k) { return k['ID Kontrak'] !== idRec && +k.Ke === +f.Ke; })[0], maks = ks.reduce(function (a, k) { return Math.max(a, +k.Ke || 0); }, 0), no = [], lewat = [];
   for (var n = 1; n <= Math.max(maks + 1, +f.Ke || 1); n++) { var pk = ks.filter(function (k) { return +k.Ke === n && k['ID Kontrak'] !== idRec; })[0]; var tutup = pk && S.sembunyi.indexOf(pk) >= 0; if (tutup) lewat.push(n); if (tutup && n !== +f.Ke) continue; no.push([n, 'Kontrak ' + n + (pk ? (tutup ? ', sudah ada tapi disembunyikan, ' : ', dipakai ') +  + pk.Jenis + ' ' + periode(pk.Mulai, pk.Selesai) : '')]); }
   h += '<label>Kontrak ke berapa<select id="rKe">' + opsi(no, f.Ke) + '</select></label>';
@@ -2022,15 +2196,24 @@ function renderRuangForm() {
     '<div class="durasi"><span>Isi tanggal selesai:</span>' + unik([angka(S.d.pengaturan.DURASI_KONTRAK_BULAN) || 3, 3, 6, 12]).map(function (b) { return '<button class="tautan" data-act="isiDurasi" data-b="' + b + '">' + b + ' bulan</button>'; }).join('') + '</div><p class="galat-teks" id="rGalat" role="alert"></p>';
   if (r.berkas && (r.berkas.id || r.berkas.file)) h += blokBaca(r);
   if (r.mode !== 'antre') h += '<label>Catatan<input type="text" id="rCatatan" value="' + esc(f.Catatan) + '"></label>';
-  if (r.mode === 'kontrak') h += '<div class="aksi-file">' + (r.berkas && !r.berkas.file ? '<button class="btn sek kecil" data-act="lepasFile">File salah, lepas</button>' : '') + '<button class="btn bahaya kecil" data-act="hapusKontrak" data-id="' + r.id + '">Hapus kontrak</button></div>';
+  if (r.mode === 'kontrak') h += '<div class="aksi-file">' + (r.berkas && !r.berkas.file && !r.driveId ? '<button class="btn sek kecil" data-act="lepasFile">File salah, lepas</button>' : '') + '<button class="btn bahaya kecil" data-act="hapusKontrak" data-id="' + r.id + '">Hapus kontrak</button></div>';
   if (r.mode === 'kontrak' && r.berkas) {
     var tujuan = ks.filter(function (k) { return k['ID Kontrak'] !== r.id && !k._tunda; });
-    if (!r.berkas.file && tujuan.length) h += '<div class="pindah"><label>File ini milik kontrak lain?<select id="rPindah"><option value="">Pilih kontrak yang benar</option>' + tujuan.map(function (k) { return '<option value="' + k['ID Kontrak'] + '">' + esc(labelKontrak(k) + ', ' + periode(k.Mulai, k.Selesai) + (k['File URL'] ? ', filenya ditukar' : '')) + '</option>'; }).join('') + '</select></label><button class="btn sek kecil" data-act="pindahFile">Pindahkan</button></div>';
+    if (!r.berkas.file && !r.driveId && tujuan.length) h += '<div class="pindah"><label>File ini milik kontrak lain?<select id="rPindah"><option value="">Pilih kontrak yang benar</option>' + tujuan.map(function (k) { return '<option value="' + k['ID Kontrak'] + '">' + esc(labelKontrak(k) + ', ' + periode(k.Mulai, k.Selesai) + (k['File URL'] ? ', filenya ditukar' : '')) + '</option>'; }).join('') + '</select></label><button class="btn sek kecil" data-act="pindahFile">Pindahkan</button></div>';
   }
+  if (r.mode !== 'antre' && r.berkas) h += kotakTautan(r);
   h += '<div class="ruang-kaki">' + (!r.berkas && !lain ? '' : '<label class="centang"><input type="checkbox" id="rRapikan"' + (r.rapikan ? ' checked' : '') + '><span>Samakan nama dan folder file di Drive<small>' + (f.Ke ? 'KONTRAK ' + esc(f.Ke) + ' / K' + esc(f.Ke) + '_' + esc(r.idKar ? nama(r.idKar) : 'Nama') + '_' + esc(f.Jenis) + '_...' : '') + '</small></span></label>') +
     '<button class="btn" data-act="simpanRuang">' + (r.mode === 'antre' ? 'Simpan dan lanjut' : 'Simpan') + '</button></div>';
   w.innerHTML = h;
   if (fk && el(fk)) el(fk).focus();
+}
+function kotakTautan(r) {
+  return '<div class="kotak-tautan"><label for="rTautan">' + (r.berkas ? 'Ganti dengan file dari Google Drive' : 'Ambil file dari Google Drive') + '</label><div class="linkbox"><input type="url" id="rTautan" value="' + esc(r.tautan || '') + '" placeholder="Tempel tautan file"' + (r.ambil ? ' disabled' : '') + '><button class="btn sek" data-act="pakaiTautan"' + (r.ambil ? ' disabled' : '') + '>' + (r.ambil ? '<i class="putar mini"></i>Mengambil' : 'Ambil') + '</button></div></div>';
+}
+function pasangTautanRuang(f) {
+  var r = S.r; if (r.mode === 'kontrak' && r.berkas && !r.berkas.file && !r.driveId) { r.lama = r.berkas; r.sebelum = [r.kotor, JSON.stringify(r.form)]; }
+  r.berkas = { id: f.id, url: f.url, nama: f.name }; r.driveId = f.id; r.tautan = ''; r.kotor = true; r.namaFile = uraiNamaFile_(f.name).periode || null;
+  renderRuang(); bacaRuang();
 }
 function berkasBoleh(f) {
   var t = !/\.(pdf|jpe?g|png)$/i.test(f.name) ? 'File harus PDF, JPG, atau PNG' : !f.size ? 'File ini kosong' : f.size > MAKS_MB * 1048576 ? 'File terlalu besar, maksimal ' + MAKS_MB + ' MB' : '';
@@ -2048,9 +2231,9 @@ function masalahGanti(r) {
 }
 function pilihBerkasRuang(f) {
   var r = S.r; if (!f || !r || !berkasBoleh(f)) return;
-  if (r.mode === 'kontrak' && r.berkas && !r.berkas.file) { r.lama = r.berkas; r.sebelum = [r.kotor, JSON.stringify(r.form)]; }
+  if (r.mode === 'kontrak' && r.berkas && !r.berkas.file && !r.driveId) { r.lama = r.berkas; r.sebelum = [r.kotor, JSON.stringify(r.form)]; }
   var u = uraiNamaFile_(f.name);
-  r.berkas = { file: f, nama: f.name }; r.kotor = true; r.namaFile = u.periode || null;
+  r.berkas = { file: f, nama: f.name }; r.driveId = ''; r.kotor = true; r.namaFile = u.periode || null;
   renderRuang(); bacaRuang();
 }
 function bacaRuang() {
@@ -2136,6 +2319,7 @@ function tabKontrak(k, i) {
   var h = '<div class="ringkas-kontrak"><div>' + (i.akhir ? 'Kontrak berakhir <b>' + tglPanjang(i.akhir) + '</b>' + (i.lanjutan ? '<br><span class="redup kecil">Lanjutan: ' + namaKontrak(i.lanjutan) + ' sampai ' + tgl(i.lanjutan.Selesai) + '</span>' : '') : 'Belum ada kontrak') + '</div>' +
     (k.Status === 'AKTIF' ? '<button class="btn" data-act="perpanjang" data-id="' + k.ID + '">Perpanjang kontrak</button><button class="btn sek" data-act="tanyaTidak" data-id="' + k.ID + '">Tidak diperpanjang</button>' : '') + '<button class="btn sek" data-act="kontrakBaru" data-id="' + k.ID + '">' + ikon('plus', 16) + 'Tambah kontrak</button></div>';
   var ket = sembunyiMilik(k.ID).length ? '<p class="redup kecil">' + ketSembunyi(sembunyiMilik(k.ID)) + '</p>' : '';
+  var pf = pilPf(k.ID); if (pf) h += '<div class="alur alur-pf">' + pf + '</div>';
   if (!list.length) return h + '<div class="kosong"><b>' + (ket ? 'Tidak ada kontrak lain' : 'Belum ada kontrak') + '</b></div>' + (pilDrive(k.ID) ? '<div class="alur">' + pilDrive(k.ID) + '</div>' : '') + ket + blokJadwal(k.ID);
   if (m.urut && pindah.length) h += '<div class="urut-simpan" role="status"><div><b>Urutan berubah, belum disimpan</b><span>' + pindah.map(function (x) { return x.Jenis + ' ' + tgl(x.Mulai) + ': Kontrak ' + (x.Ke || '-') + ' menjadi ' + nomor[list.indexOf(x)]; }).map(esc).join('<br>') + '</span><label class="centang"><input type="checkbox" id="urutRapikan" checked><span>Samakan nama dan folder file di Drive</span></label></div><button class="btn sek" data-act="batalUrut">Batal</button><button class="btn" data-act="simpanUrut">Simpan urutan</button></div>';
   else h += '<p class="redup kecil urut-ket">Seret baris atau pakai tombol panah untuk mengubah urutan kontrak.' + (acak ? ' <span style="color:var(--warn)">Nomor kontrak tidak mengikuti urutan tanggal.</span> <button class="tautan" data-act="urutTanggal">Urutkan menurut tanggal</button>' : '') + '</p>';
@@ -2648,7 +2832,7 @@ var AKSI = {
   },
   gantiFile: function (d) { if (tahan(kontrakById(d.id))) return; var i = el('fileGanti'); i.value = ''; i.dataset.id = d.id; i.click(); },
   batalGanti: function () {
-    var r = S.r; r.berkas = r.lama; r.kotor = r.sebelum[0] || r.sebelum[1] !== JSON.stringify(r.form); r.lama = null; r.namaFile = null; r.baca = { status: 'belum', hasil: null, pesan: '' };
+    var r = S.r; r.berkas = r.lama; r.kotor = r.sebelum[0] || r.sebelum[1] !== JSON.stringify(r.form); r.lama = null; r.driveId = ''; r.namaFile = null; r.baca = { status: 'belum', hasil: null, pesan: '' };
     renderRuang(); el('fileSatu').focus();
   },
   lepasFile: function () {
@@ -2680,7 +2864,7 @@ var AKSI = {
     var it = r.mode === 'antre' ? S.antre.filter(function (x) { return x.kunci === r.kunci; })[0] : null;
     if (tahan(kontrakById(it ? f.target : r.id))) return;
     if (it) { it.gagalSimpan = ''; buangAntre(it.kunci); }
-    var op = opKontrak({ id: it ? f.target : r.id, idKar: r.idKar, form: f, catatan: !it, cara: r.cara, rapikan: r.rapikan, berkas: r.berkas, driveId: it && it.driveId, it: it, r: r });
+    var op = opKontrak({ id: it ? f.target : r.id, idKar: r.idKar, form: f, catatan: !it, cara: r.cara, rapikan: r.rapikan, berkas: r.berkas, driveId: it ? it.driveId : r.driveId, it: it, r: r });
     tutupRuang(true); latar(op);
     if (it) { var lanjut = S.antre.filter(function (x) { return x.status === 'tinjau' && !x.gagalSimpan && !(kontrakById(x.form.target) || {})._tunda; })[0]; if (lanjut) bukaItem(lanjut); }
   },
@@ -2715,6 +2899,48 @@ var AKSI = {
     }, 'Memeriksa folder PKWT di Drive...');
   },
   bacaSemua: function () { S.antre.filter(function (x) { return x.baca.status === 'belum'; }).forEach(bacaItem); },
+  auditDrive: function () {
+    if (AUDIT.jalan) return; AUDIT.jalan = true; AUDIT.galat = ''; renderJagaFokus();
+    panggilDiam('auditDrive', {}).then(function (h) { AUDIT.data = h; if (S.hal !== 'audit') toast('Audit Drive selesai. Hasilnya ada di menu Audit Drive.'); }, function (e) { AUDIT.galat = e.message || String(e); if (S.hal !== 'audit') toast('Audit Drive gagal. ' + AUDIT.galat, true); }).then(function () { AUDIT.jalan = false; if (S.hal === 'audit') renderJagaFokus(); });
+  },
+  tabAudit: function (d) { AUDIT.tab = d.k; render(); var b = document.querySelector('[data-act=tabAudit][data-k="' + d.k + '"]'); if (b) b.focus(); },
+  excelAudit: function () { simpanKeKomputer(buatExcel(isiExcelAudit(), S.d.hariIni), 'Audit Drive ' + PERUSAHAAN + ' ' + S.d.hariIni + '.xlsx'); toast('Excel audit diunduh'); },
+  pasangAudit: function (d) { var r = cariAudit(d.f), it; if (!r) return; it = keAntre(r); renderJagaFokus(); bukaItem(it); },
+  antreAudit: function () {
+    var l = barisAudit(AUDIT.data.files).filter(function (r) { return isiTabAudit([r], 'masuk').length && bisaPasang(r) && !antreDrive(r.id) && cocokQ(namaAudit(r) + ' ' + r.name); });
+    l.forEach(keAntre); AKSI.hal({ h: 'unggah' }); toast(l.length + ' file masuk daftar. Belum ada yang disimpan, periksa dulu satu per satu.');
+  },
+  simpanAudit: function (d) {
+    var r = cariAudit(d.f); if (!r || !r.idKar || r.tercatat) return;
+    var idSem = idSementara(), x = { 'ID Dokumen': '', 'ID Karyawan': r.idKar, Jenis: r.jenis, 'Tgl Mulai': r.mulai, 'Tgl Berakhir': r.selesai, Catatan: 'Diambil dari Drive: ' + r.name }, orang = nama(r.idKar);
+    var op = opKecil('simpanDokumen', { dokumen: x, driveFile: r.id }, r.jenis + ' ' + orang, function (y) { var k = kosong_('DOKUMEN'); Object.assign(k, x, { 'ID Dokumen': idSem, Nama: orang, 'File URL': r.url, 'File ID': r.id }); y.dokumen.push(k); tundaKan([k]); }, r.jenis + ' ' + orang + ' tersimpan', function () { AKSI.profil({ id: r.idKar, tab: 'dokumen' }); });
+    op.idSem = idSem; latar(op);
+  },
+  cariDrive: function () {
+    var t = el('tautanDrive').value.trim(); if (!t) { el('tautanDrive').focus(); return toast('Tempel tautan atau tulis nama karyawan dulu', true); }
+    AUDIT.teks = t; AUDIT.mencari = true; AUDIT.cari = null; gambarCari();
+    panggilDiam('cariDrive', { teks: t }).then(function (h) {
+      var langsung = barisAudit(h.file).filter(function (r) { return bisaPasang(r) && h.file.some(function (f) { return f.id === r.id && f.dari === 'link'; }); });
+      AUDIT.mencari = false; AUDIT.cari = { file: h.file.filter(function (f) { return !langsung.some(function (r) { return r.id === f.id; }); }), gagal: h.gagal };
+      if (!h.gagal.length) AUDIT.teks = '';
+      langsung.forEach(function (r) { var it = keAntre(r); if (it.baca.status === 'belum') bacaItem(it); });
+      gambarCari(); renderAntre();
+      toast(langsung.length ? langsung.length + ' file masuk daftar dan sedang dibaca' : h.file.length ? h.file.length + ' file ditemukan' : 'Tidak ada file yang bisa diambil', !h.file.length);
+    }).catch(function (e) { AUDIT.mencari = false; gambarCari(); toast('Pencarian gagal. ' + (e.message || e), true); });
+  },
+  tutupCari: function () { AUDIT.cari = null; gambarCari(); el('tautanDrive').focus(); },
+  pakaiTautan: function () {
+    var r = S.r, t = (el('rTautan').value || '').trim(); if (r.ambil) return;
+    if (!idFile_(t) || t.indexOf('\/folders\/') >= 0) { el('rTautan').focus(); return toast('Tempel tautan satu file Google Drive', true); }
+    r.tautan = t; r.ambil = true; renderRuangForm();
+    panggilDiam('cariDrive', { teks: t }).then(function (h) {
+      if (S.r !== r) return; r.ambil = false;
+      if (h.file.length !== 1) throw new Error(h.gagal.length ? h.gagal[0].pesan : 'File tidak ditemukan');
+      var u = barisAudit(h.file)[0]; if (u.tercatat) throw new Error('File ini sudah tercatat sebagai ' + u.alasan + ' ' + nama(u.idKar));
+      pasangTautanRuang(h.file[0]);
+    }).catch(function (e) { if (S.r !== r) return; r.ambil = false; renderRuangForm(); el('rTautan').focus(); toast(e.message || String(e), true); });
+  },
+  tambahPf: function (d) { if (/^SEMENTARA/.test(d.id) && tahan(S.kById[d.id])) return; bukaLaci({ id: d.id, tab: 'dokumen', form: { tipe: 'dokumen', data: { Jenis: 'Personal File', 'Tgl Mulai': '', 'Tgl Berakhir': '', Catatan: '' } } }); },
   periksaItem: function (d) { var it = S.antre.filter(function (x) { return x.kunci === d.k; })[0]; if (it) bukaItem(it); },
   buangItem: function (d) { buangAntre(d.k); renderAntre(); },
   simpanSiap: function () {
@@ -2910,6 +3136,8 @@ document.addEventListener('click', function (e) {
 document.addEventListener('input', function (e) {
   var t = e.target;
   if (t.id === 'ketikHapus') cekKetikHapus();
+  else if (t.id === 'tautanDrive') AUDIT.teks = t.value;
+  else if (t.id === 'rTautan') { if (S.r) S.r.tautan = t.value; }
   else if (t.dataset.kf) { if (t.type === 'number') ubahKonfig(t); }
   else if (t.dataset.f) { S.f[t.dataset.f] = t.dataset.f === 'jendela' ? +t.value : t.value; renderJagaFokus(); }
   else if (t.dataset.hitung) hitungForm(t);
@@ -2921,6 +3149,7 @@ function tandaiItem() {
   var it = S.antre.filter(function (x) { return x.kunci === r.kunci; })[0]; if (!it) return;
   it.diubah = true; it.form = { target: r.form.target, Ke: r.form.Ke, Jenis: r.form.Jenis, Mulai: r.form.Mulai, Selesai: r.form.Selesai };
 }
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'rTautan') { e.preventDefault(); AKSI.pakaiTautan(); } });
 function fokusUrut(a, b, id) { var x = el(a + '-' + id); if (x && x.disabled) x = el(b + '-' + id); if (x) x.focus(); }
 document.addEventListener('change', function (e) {
   var t = e.target, r = S.r;
@@ -2934,7 +3163,7 @@ document.addEventListener('change', function (e) {
   if (!r || !el('ruangForm').contains(t)) return;
   if (t.id === 'rRapikan') { r.rapikan = t.checked; return; }
   if (t.name === 'rCara') { r.cara = t.value; return; }
-  if (t.id === 'rPindah') return;
+  if (t.id === 'rPindah' || t.id === 'rTautan') return;
   r.kotor = true;
   if (t.id === 'rKar') {
     var it = S.antre.filter(function (x) { return x.kunci === r.kunci; })[0];

@@ -128,7 +128,7 @@ td .tautan:hover{text-decoration:underline}
 #tip::first-line{font-weight:600}
 .lihat{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--brand-strong);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .lihat:hover{border-color:var(--brand);background:var(--brand-soft)}
-.jejak .lihat{margin-top:8px}
+.jejak .lihat{margin-top:8px}.jejak+h3,.info-lain+h3{margin-top:26px}
 .rw{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .rw>li{padding:16px 18px;border-top:1px solid var(--line)}.rw>li:first-child{border-top:0}
 .rw-kepala{display:flex;align-items:center;gap:12px;margin-bottom:12px}
@@ -746,6 +746,7 @@ function siapkan() {
   INFO.rows = C.d.karyawan.map(function (k) { return barisInfo(k, C.d.hariIni); });
 }
 var HAL = { ringkasan: 'Ringkasan', karyawan: 'Karyawan', riwayat: 'Riwayat kontrak', jadwal: 'Jadwal kontrak' };
+function bukaPf() { return !!(C.d.tampil && C.d.tampil.pf); }
 function boleh(x) { return !C.d.tampil || C.d.tampil[x] !== false; }
 function render() {
   if (C.hal !== 'ringkasan' && !boleh(C.hal)) C.hal = 'ringkasan';
@@ -772,7 +773,13 @@ function tabel() {
 }
 function keadaan(r, x) { var t = C.d.hariIni; return x.selesai < t ? ['', 'Selesai'] : x.mulai > t ? ['depan', 'Akan datang'] : r.status === 'segera' ? ['segera', 'Segera berakhir'] : ['kini', 'Berjalan']; }
 function inisial(n) { return n.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase(); }).join(''); }
-function adaBerkas() { return INFO.rows.some(function (r) { return r.asal.riwayat.some(function (x) { return x.file; }); }); }
+function adaBerkas() { return INFO.rows.some(function (r) { return (r.asal.pf || []).length || r.asal.riwayat.some(function (x) { return x.file; }); }); }
+function berkasPf(r) { var l = bukaPf() ? r.asal.pf || [] : []; return l.map(function (id, n) { return { id: id, judul: 'Personal File' + (l.length > 1 ? ' ' + (n + 1) : ''), ket: 'Personal File' + (l.length > 1 ? ' ' + (n + 1) : '') }; }); }
+function kartuPf(r, warna) {
+  if (!bukaPf()) return ''; var l = berkasPf(r);
+  if (!l.length) return '<li><div class="pil' + (warna ? ' tanpa' : '') + '"><b>Personal File</b><span class="st">Belum ada file</span></div></li>';
+  return l.map(function (x) { return '<li><button class="pil' + (warna ? ' ada' : '') + '" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat ' + x.judul + ' ' + esc(r.nama) + '"><b>' + x.judul + '</b><span class="st">Sudah ada<span class="buka">' + ikon('mata', 15) + '<span>Lihat file</span></span></span></button></li>'; }).join('');
+}
 function kartuKontrak(r, x, warna) {
   var s = keadaan(r, x), kelas = 'pil ' + s[0] + (warna ? x.file ? ' ada' : ' tanpa' : ''), isi = '<b>Kontrak ' + esc(x.ke) + '<small>' + esc(x.jenis) + '</small></b><span><span class="utuh">' + tgl(x.mulai) + ' -</span> <span class="utuh">' + tgl(x.selesai) + '</span></span><span class="st">' + s[1] + (x.file ? '<span class="buka">' + ikon('mata', 15) + '<span>Lihat file</span></span>' : '') + '</span>';
   return x.file ? '<button class="' + kelas + '" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat file Kontrak ' + esc(x.ke) + ' ' + esc(r.nama) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + ', ' + s[1] + '">' + isi + '</button>' : '<div class="' + kelas + '">' + isi + '</div>';
@@ -781,17 +788,17 @@ function tombolDok(r, x) { return x.file ? '<button class="lihat" data-act="doku
 function riwayat() {
   var l = daftar(), n = l.reduce(function (a, r) { return a + r.asal.riwayat.length; }, 0), warna = adaBerkas();
   if (!l.length) return '<div class="tabel kosong">Tidak ada karyawan yang cocok. Ubah kata kunci atau filter.</div>';
-  return (warna ? '<div class="ket-warna"><span><i></i>File kontrak sudah ada</span><span class="tanpa"><i></i>Belum ada file</span></div>' : '') + '<ol class="rw">' + l.map(function (r, i) {
+  return (warna ? '<div class="ket-warna"><span><i></i>File sudah ada</span><span class="tanpa"><i></i>Belum ada file</span></div>' : '') + '<ol class="rw">' + l.map(function (r, i) {
     return '<li><div class="rw-kepala"><span class="rw-no">' + (i + 1) + '</span><span class="rw-inisial" aria-hidden="true">' + esc(inisial(r.nama)) + '</span><button class="rw-nama" data-act="infoOrang" data-id="' + esc(r.id) + '"><span>' + esc(r.nama) + '</span><small>' + esc(r.posisi) + ', ' + esc(r.dept) + '</small></button>' + statusOrang(r) + '</div>' +
-      (r.asal.riwayat.length ? '<ol class="alur">' + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x, warna) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') + '</li>';
+      (r.asal.riwayat.length || bukaPf() ? '<ol class="alur">' + kartuPf(r, warna) + r.asal.riwayat.map(function (x) { return '<li>' + kartuKontrak(r, x, warna) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') + '</li>';
   }).join('') + '</ol><p class="info-lain">' + n + ' kontrak dari ' + l.length + ' orang</p>';
 }
 function bukaDok(idOrang, idKontrak) {
-  var r = INFO.rows.filter(function (x) { return x.id === idOrang; })[0], ada = r ? r.asal.riwayat.filter(function (x) { return x.file; }) : [], x = ada.filter(function (y) { return y.id === idKontrak; })[0]; if (!x) return;
+  var r = INFO.rows.filter(function (x) { return x.id === idOrang; })[0], ada = r ? berkasPf(r).concat(r.asal.riwayat.filter(function (x) { return x.file; }).map(function (x) { return { id: x.id, judul: 'Kontrak ' + x.ke, ket: 'Kontrak ' + x.ke + ', ' + x.jenis + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) }; })) : [], x = ada.filter(function (y) { return y.id === idKontrak; })[0]; if (!x) return;
   if (el('dok').hidden) C.asalDok = document.activeElement;
   tutupUrl(); C.dok = idKontrak; C.dokIsi = null;
-  el('dokBox').innerHTML = '<header><div><h2 id="dokJudul">' + esc(r.nama) + '</h2><p>Kontrak ' + esc(x.ke) + ', ' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</p></div>' + (boleh('unduhDok') ? '<button class="btn sek" data-act="unduhDok" id="dokUnduh" disabled aria-label="Unduh dokumen">' + ikon('unduh', 17) + '<span>Unduh</span></button>' : '') + '<button class="tutup" data-act="tutupDok" aria-label="Tutup dokumen">' + ikon('x', 20) + '</button></header>' +
-    (ada.length > 1 ? '<nav class="dok-pilih" aria-label="Kontrak lain">' + ada.map(function (y) { return '<button data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(y.id) + '"' + (y.id === x.id ? ' aria-current="true"' : '') + '>Kontrak ' + esc(y.ke) + '</button>'; }).join('') + '</nav>' : '') + '<div class="dok-isi" id="dokIsi" tabindex="0"><div class="muat"><i class="putar"></i>Mengambil dokumen</div></div>';
+  el('dokBox').innerHTML = '<header><div><h2 id="dokJudul">' + esc(r.nama) + '</h2><p>' + esc(x.ket) + '</p></div>' + (boleh('unduhDok') ? '<button class="btn sek" data-act="unduhDok" id="dokUnduh" disabled aria-label="Unduh dokumen">' + ikon('unduh', 17) + '<span>Unduh</span></button>' : '') + '<button class="tutup" data-act="tutupDok" aria-label="Tutup dokumen">' + ikon('x', 20) + '</button></header>' +
+    (ada.length > 1 ? '<nav class="dok-pilih" aria-label="Dokumen lain">' + ada.map(function (y) { return '<button data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(y.id) + '"' + (y.id === x.id ? ' aria-current="true"' : '') + '>' + esc(y.judul) + '</button>'; }).join('') + '</nav>' : '') + '<div class="dok-isi" id="dokIsi" tabindex="0"><div class="muat"><i class="putar"></i>Mengambil dokumen</div></div>';
   el('dok').hidden = false; document.body.style.overflow = 'hidden'; el('dokBox').querySelector('.tutup').focus();
   var masih = function () { return C.dok === idKontrak; }, w = el('dokIsi');
   var ambil = C.simpanDok[idKontrak] ? Promise.resolve(C.simpanDok[idKontrak]) : kirim('file', { id: idKontrak }).then(function (h) { if (h.kode === 'LOGIN') { tutupDok(); tutupPanel(); simpanToken(''); tampilMasuk(h.pesan); throw new Error(h.pesan); } if (!h.ok) throw new Error(h.pesan); return C.simpanDok[idKontrak] = { nama: h.hasil.nama, mime: h.hasil.mime, bytes: base64KeBytes(h.hasil.data) }; });
@@ -817,7 +824,8 @@ function bukaOrang(id) {
   var r = INFO.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return; var k = r.asal, t = C.d.hariIni;
   C.asalFokus = document.activeElement;
   el('panelBox').innerHTML = '<header><div><h2 id="panelJudul">' + esc(r.nama) + '</h2><p>' + esc(r.posisi) + ', ' + esc(r.dept) + '</p></div><button class="tutup" data-act="tutup" aria-label="Tutup">' + ikon('x', 20) + '</button></header><dl class="rinci"><dt>Bergabung</dt><dd>' + tglPanjang(k.masuk) + '</dd><dt>Masa kerja</dt><dd>' + lamaKerja(k) + '</dd><dt>Status kontrak</dt><dd>' + statusOrang(r) + '</dd><dt>Berakhir</dt><dd>' + tglPanjang(r.akhir) + '</dd></dl>' + (boleh('riwayat') ? '<h3>Riwayat kontrak</h3>' : '') +
-    (!boleh('riwayat') ? '' : k.riwayat.length ? '<ol class="jejak">' + k.riwayat.slice().reverse().map(function (x) { var kini = x.mulai <= t && x.selesai >= t; return '<li class="' + (kini ? 'kini' : '') + '"><b>Kontrak ' + esc(x.ke) + (kini ? ', sedang berjalan' : x.mulai > t ? ', akan datang' : '') + '</b><span>' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</span>' + tombolDok(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>');
+    (!boleh('riwayat') ? '' : k.riwayat.length ? '<ol class="jejak">' + k.riwayat.slice().reverse().map(function (x) { var kini = x.mulai <= t && x.selesai >= t; return '<li class="' + (kini ? 'kini' : '') + '"><b>Kontrak ' + esc(x.ke) + (kini ? ', sedang berjalan' : x.mulai > t ? ', akan datang' : '') + '</b><span>' + esc(x.jenis) + ', ' + tgl(x.mulai) + ' sampai ' + tgl(x.selesai) + '</span>' + tombolDok(r, x) + '</li>'; }).join('') + '</ol>' : '<p class="info-lain">Tidak ada kontrak untuk ditampilkan.</p>') +
+    (boleh('riwayat') && bukaPf() ? '<h3>Personal File</h3>' + (berkasPf(r).map(function (x) { return '<button class="lihat" data-act="dokumen" data-id="' + esc(r.id) + '" data-k="' + esc(x.id) + '" aria-label="Lihat ' + x.judul + ' ' + esc(r.nama) + '">' + ikon('mata', 17) + x.judul + '</button>'; }).join(' ') || '<p class="info-lain">Belum ada file.</p>') : '');
   el('panel').hidden = false; el('panelBox').querySelector('.tutup').focus();
 }
 function tutupPanel() { if (el('panel').hidden) return; el('panel').hidden = true; el('panelBox').innerHTML = ''; var f = C.asalFokus; if (f && document.contains(f)) f.focus(); }
