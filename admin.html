@@ -272,7 +272,7 @@ label.nama{cursor:pointer}tr.terpilih td{background:var(--brand-soft)}
 .bilah-buat{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 18px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius);box-shadow:0 -4px 16px rgba(28,25,23,.08)}
 .berkas-surat{display:flex;gap:6px;flex-wrap:wrap}.berkas-surat .unduh{width:auto;height:auto}.scan-sp{margin-top:6px;font-size:13px}.kol-langgar{white-space:pre-line;max-width:42ch;overflow-wrap:anywhere}
 .dialog-isi{overflow:auto;min-height:0;padding:3px}.dialog .ringkas-surat{margin:14px 0 6px;color:var(--ink-2)}.dialog .centang{padding:8px 0}
-.dialog .jatuh{min-height:132px}.tanpa-file{margin:10px 0!important}.daftar-sama{list-style:none;margin:0;padding:0}.daftar-sama li{border-top:1px solid var(--line)}.daftar-sama span{overflow-wrap:anywhere;min-width:0}.pasang-scan{list-style:none;margin:0;padding:0 18px}.pasang-scan li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.ps-file{overflow-wrap:anywhere;font-weight:600}.ps-aksi{display:flex;gap:8px}.scan-simpan{margin:0;padding:14px 18px}.dok-kini{display:flex;align-items:center;gap:10px;margin:0}.aksi-dok .bahaya{margin-right:auto}.baris-impor{border:1px solid var(--line-2);border-radius:var(--radius-sm);margin:0 0 14px;padding:12px 14px 14px;min-width:0}.baris-impor legend{font-weight:600;padding:0 6px;overflow-wrap:anywhere;font-size:15px}
+.dialog .jatuh{min-height:132px}.tanpa-file{margin:10px 0!important}.daftar-sama{list-style:none;margin:0;padding:0}.daftar-sama li{border-top:1px solid var(--line)}.daftar-sama span{overflow-wrap:anywhere;min-width:0}.pasang-scan{list-style:none;margin:0;padding:0 18px}.pasang-scan li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.ps-file{overflow-wrap:anywhere;font-weight:600}.ps-aksi{display:flex;gap:8px}.scan-simpan{margin:0;padding:14px 18px}.ps-file small{display:block;font-size:13px;font-weight:400;color:var(--muted)}.folder-sp{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 18px}.folder-sp .teks{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}.folder-sp p{margin:2px 0 0}.folder-aksi{display:flex;gap:8px;flex-wrap:wrap}.dok-kini{display:flex;align-items:center;gap:10px;margin:0}.aksi-dok .bahaya{margin-right:auto}.baris-impor{border:1px solid var(--line-2);border-radius:var(--radius-sm);margin:0 0 14px;padding:12px 14px 14px;min-width:0}.baris-impor legend{font-weight:600;padding:0 6px;overflow-wrap:anywhere;font-size:15px}
 .kf-kelompok{border:0;margin:0 0 14px;padding:0;min-width:0}.kf-kelompok legend{font-size:13px;font-weight:600;color:var(--muted);padding:0}
 @media (max-width:640px){.tabel-tumpuk thead{display:none}.tabel-tumpuk table,.tabel-tumpuk tbody{display:block}.tabel-tumpuk tr{display:grid;grid-template-columns:1fr;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);position:relative}.tabel-tumpuk tr.terpilih{background:var(--brand-soft)}.tabel-tumpuk td{display:block;padding:0;border:0;text-align:left;max-width:none}.tabel-tumpuk td[data-l]{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:10px;font-size:15px}.tabel-tumpuk td[data-l]:before{content:attr(data-l);color:var(--muted);font-size:13px;grid-row:1/span 3}.tabel-tumpuk td[data-l]>*{grid-column:2}.tabel-tumpuk td.kanan{text-align:left}.tabel-tumpuk td.kol-cek{position:absolute;right:14px;top:12px;width:auto}.tabel-tumpuk td.kol-cek input{width:24px;height:24px}.tabel-tumpuk td.kol-cek+td{padding-right:40px}.tabel-tumpuk td.kol-langgar{white-space:normal}.bilah-buat .btn{width:100%}.ke-kanan{margin-left:0}}
 .konfig{max-width:860px;display:grid;gap:16px}.isian-set{display:grid;gap:6px;align-content:start}.isian-set .tautan{justify-self:start;font-size:13px}
@@ -956,6 +956,28 @@ function susunAudit_(files, db) {
   out.forEach(function (r) { if (abai[r.id] && !r.tercatat) r.status = 'abai'; });
   return out;
 }
+function bacaNamaSp_(nama) {
+  var s = teks_(nama).replace(/\.(pdf|jpe?g|png)$/i, ''), u = uraiNamaFile_(nama), m = s.match(/(?:^|[^a-z])SP[\s_-]*([123])(?!\d)/i), p = u.tipe === 'SP' ? u.periode : null;
+  if (!p) s.split('_').forEach(function (x) { p = p || parsePeriode_(x); });
+  if (p && (p.terbalik || !validTgl_(p.mulai) || !validTgl_(p.selesai))) p = null;
+  var orang = u.tipe === 'SP' && u.nama ? u.nama : s.replace(/(^|[^a-z])SP[\s_-]*[123]?(?![a-z\d])/ig, ' ').replace(/[_\-]+/g, ' ').replace(/[^A-Za-z.' ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return { orang: orang, tingkat: m ? +m[1] : 0, tarik: /penarikan|internal memo/i.test(s), tgl: p ? p.mulai : '', sampai: p ? p.selesai : '' };
+}
+function cocokkanSp_(files, ix, sp, lewat) {
+  var pakai = {}, baru = {}; (lewat || []).forEach(function (id) { pakai[id] = true; });
+  return files.map(function (f) {
+    var b = bacaNamaSp_(f.name), r = { file: f, idKar: cariId_(ix, b.orang, b.orang) || cariMirip_(ix, b.orang) || '', tingkat: b.tarik ? 0 : b.tingkat, tarik: b.tarik, tgl: b.tgl, sampai: b.sampai, id: '', status: 'lengkapi' };
+    if (!r.idKar || !(r.tingkat || r.tarik)) return r;
+    var milik = sp.filter(function (x) { return x.idKar === r.idKar && (r.tarik ? x.tarik : !x.tarik && x.tingkat === r.tingkat); });
+    var tunggu = milik.filter(function (x) { return !x.file && !x.tunda && x.sumber !== 'Dokumen' && !pakai[x.id]; }), pas = tunggu.filter(function (x) { return r.tgl && x.tgl === r.tgl; });
+    var sama = r.tgl && milik.some(function (x) { return x.tgl === r.tgl; });
+    if (!pas.length && !sama && tunggu.length === 1 && (!r.tgl || !validTgl_(tunggu[0].tgl) || Math.abs(selisihHari_(tunggu[0].tgl, r.tgl)) <= 7)) pas = tunggu;
+    if (pas.length === 1) { r.id = pas[0].id; r.status = 'cocok'; pakai[r.id] = true; return r; }
+    if (r.tarik || !r.tgl || !r.sampai) return r;
+    var kunci = [r.idKar, r.tingkat, r.tgl].join('|'); if (sama || baru[kunci]) { r.status = 'dobel'; return r; }
+    baru[kunci] = true; r.status = 'baru'; return r;
+  });
+}
 function bulanDekat_(kata) {
   var k = teks_(kata).toLowerCase();
   if (BULAN_KUNCI[k] !== undefined) return BULAN_KUNCI[k];
@@ -1421,7 +1443,7 @@ function susunTampil() {
     LATAR.antre.forEach(function (o) { try { o.terap(d); } catch (e) { console.warn(o.label, e); } });
     d.rekon = petaRekon_(d.karyawan, d.kontrak, d.dokumen, d.pengaturan, d.hariIni);
   }
-  S.d = d; indeks();
+  S.d = d; indeks(); serapSp();
 }
 function jagaBuka(w, fn) {
   var ambil = function (s) { return Array.prototype.slice.call(w.querySelectorAll(s)); }, buka = ambil('details').map(function (x) { return x.open; }), geser = ambil('.tabel,.laci-isi').map(function (x) { return [x.scrollTop, x.scrollLeft]; }), atas = w.scrollTop;
@@ -1451,7 +1473,7 @@ function renderLatar() {
   var b = a.length && a[0].batch, hb = b && hitungProses(b);
   if (b) { if (!batchTampil(b)) h += '<button class="pil-simpan" data-act="lihatProses" data-n="' + b.n + '"><i class="putar mini"></i><span>Membuat ' + esc(b.sebut) + ', ' + hb.jadi + ' dari ' + hb.total + ' selesai</span><u>Lihat</u></button>'; }
   else if (a.length) h += '<div class="pil-simpan" role="status"><i class="putar mini"></i><span>Menyimpan ' + esc(a[0].label) + (a.length > 1 ? ', ' + (a.length - 1) + ' lagi menunggu' : '') + '</span></div>';
-  h += kotakDrive() + kotakVersi();
+  h += kotakDrive() + kotakSp() + kotakVersi();
   if (S.isiLatar !== h) { S.isiLatar = h; w.innerHTML = h; }
 }
 function latar(o, diam) {
@@ -1520,14 +1542,16 @@ function daftarReminder() {
   return { belum: belum, sudah: sudah, tidak: tidak };
 }
 
-function render() {
-  var r = daftarReminder(), nCek = hitungCek();
+function gambarMenu(r) {
   el('menu').innerHTML = MENU.map(function (g) {
     return '<div class="grup">' + g.map(function (m) {
-      var n = m[0] === 'reminder' ? r.belum.length : m[0] === 'spttd' ? menungguTtd().length : (m[0] === 'rekon' ? ajuMenunggu().length : 0);
+      var n = m[0] === 'reminder' ? r.belum.length : m[0] === 'spttd' ? menungguTtd().length + temuanSp().filter(function (b) { return !b.id || b.id === 'BARU'; }).length : (m[0] === 'rekon' ? ajuMenunggu().length : 0);
       return '<button data-act="hal" data-h="' + m[0] + '" class="' + (S.hal === m[0] ? 'aktif' : '') + '"' + (S.hal === m[0] ? ' aria-current="page"' : '') + '>' + ikon(m[2], 19) + '<span>' + m[1] + '</span>' + (n ? '<span class="jml' + (m[0] === 'rekon' ? ' merah' : '') + '">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }).join('');
+}
+function render() {
+  var r = daftarReminder(), nCek = hitungCek(); gambarMenu(r);
   var lc = el('linkClient'); lc.innerHTML = ikon('mata', 18) + 'Dashboard Client'; lc.href = window.MG_API ? 'client.html?pratinjau=1' : S.d.urlApp ? S.d.urlApp + '?page=client' : '#'; if (window.MG_API) lc.removeAttribute('target'); el('keluar').hidden = !window.MG_API;
   el('versi').textContent = 'Versi ' + S.d.versi;
   el('burger').innerHTML = ikon('menu', 20); if (!el('segar').firstChild) el('segar').innerHTML = segarTombol();
@@ -1710,7 +1734,7 @@ HAL.cek = function () {
   }).join('') + '</div>';
 };
 
-var LABEL_SET = { FOLDER_AUDIT_ID: ['Folder PKWT gabungan', 'ID atau tautan folder PKWT semua client Shelter. Hanya dibaca oleh Audit Drive'], FOLDER_GLOBAL_ID: ['Folder PKWT global', 'ID atau tautan folder data global PKWT. File dari sini disalin ke folder PKWT, aslinya tidak pernah diubah'], URL_PORTAL: ['Tautan portal karyawan', 'Tautan publik untuk pengkinian data, bukti TTD, dan scan PKWT'], EMAIL_PENGINGAT: ['Email pengingat', 'Kosong = email pemilik aplikasi'], DRIVE_ROOT_ID: ['Folder Drive induk', 'ID atau tautan folder dokumen karyawan'], FOLDER_PKWT_ID: ['Folder PKWT', 'ID atau tautan folder yang berisi KONTRAK 1, KONTRAK 2, dan seterusnya'], REKAP_SURAT_ID: ['Sheet rekap surat', 'Tautan spreadsheet Form Pembuatan Surat. Nomor SP melanjutkan tab bulan surat dan dicatat ke sana'], FOLDER_DRAFT_ID: ['Folder hasil surat', 'ID atau tautan folder untuk PDF dan Word PKWT, addendum, dan SP'], TEMPLATE_PKWT_ID: ['Template PKWT', 'ID atau tautan Google Docs'], TEMPLATE_ADDENDUM_ID: ['Template addendum', 'Kosong = dipasang otomatis saat addendum pertama dibuat'], TEMPLATE_SP1_ID: ['Template SP 1', 'Kosong = dipasang otomatis saat SP pertama dibuat'], TEMPLATE_SP2_ID: ['Template SP 2', 'Kosong = dipasang otomatis'], TEMPLATE_SP3_ID: ['Template SP 3', 'Kosong = dipasang otomatis'], TEMPLATE_PENARIKAN_ID: ['Template surat penarikan', 'ID atau tautan Google Docs'], KODE_PENARIKAN: ['Kode nomor surat penarikan', 'Bagian kedua nomor surat, misalnya 0058/IM/02.030/HRD-SIG/JATENG/XII/2026'], SPV_OPERASIONAL: ['Spv. Operasional di SP', 'Dipakai bila template SP masih punya penanda <<SPV>>'] };
+var LABEL_SET = { FOLDER_SP_ID: ['Folder scan SP', 'ID atau tautan folder SP yang sudah ditandatangani. Hanya dibaca, file aslinya tidak diubah'], FOLDER_AUDIT_ID: ['Folder PKWT gabungan', 'ID atau tautan folder PKWT semua client Shelter. Hanya dibaca oleh Audit Drive'], FOLDER_GLOBAL_ID: ['Folder PKWT global', 'ID atau tautan folder data global PKWT. File dari sini disalin ke folder PKWT, aslinya tidak pernah diubah'], URL_PORTAL: ['Tautan portal karyawan', 'Tautan publik untuk pengkinian data, bukti TTD, dan scan PKWT'], EMAIL_PENGINGAT: ['Email pengingat', 'Kosong = email pemilik aplikasi'], DRIVE_ROOT_ID: ['Folder Drive induk', 'ID atau tautan folder dokumen karyawan'], FOLDER_PKWT_ID: ['Folder PKWT', 'ID atau tautan folder yang berisi KONTRAK 1, KONTRAK 2, dan seterusnya'], REKAP_SURAT_ID: ['Sheet rekap surat', 'Tautan spreadsheet Form Pembuatan Surat. Nomor SP melanjutkan tab bulan surat dan dicatat ke sana'], FOLDER_DRAFT_ID: ['Folder hasil surat', 'ID atau tautan folder untuk PDF dan Word PKWT, addendum, dan SP'], TEMPLATE_PKWT_ID: ['Template PKWT', 'ID atau tautan Google Docs'], TEMPLATE_ADDENDUM_ID: ['Template addendum', 'Kosong = dipasang otomatis saat addendum pertama dibuat'], TEMPLATE_SP1_ID: ['Template SP 1', 'Kosong = dipasang otomatis saat SP pertama dibuat'], TEMPLATE_SP2_ID: ['Template SP 2', 'Kosong = dipasang otomatis'], TEMPLATE_SP3_ID: ['Template SP 3', 'Kosong = dipasang otomatis'], TEMPLATE_PENARIKAN_ID: ['Template surat penarikan', 'ID atau tautan Google Docs'], KODE_PENARIKAN: ['Kode nomor surat penarikan', 'Bagian kedua nomor surat, misalnya 0058/IM/02.030/HRD-SIG/JATENG/XII/2026'], SPV_OPERASIONAL: ['Spv. Operasional di SP', 'Dipakai bila template SP masih punya penanda <<SPV>>'] };
 var OPSI_CLIENT = [['CLIENT_KARYAWAN', 'Menu Karyawan', 'Tabel nama, posisi, masa kerja, dan status kontrak'], ['CLIENT_JADWAL', 'Menu Jadwal kontrak', 'Linimasa kontrak per karyawan'], ['CLIENT_EXCEL', 'Tombol Unduh Excel', 'Isinya mengikuti yang boleh dilihat client'], ['CLIENT_RIWAYAT', 'Riwayat kontrak', 'Menu Riwayat kontrak dan riwayat di rincian karyawan'], ['FILE_CLIENT', 'Lihat isi dokumen', 'Isi PKWT bisa memuat NIK, alamat, dan upah'], ['CLIENT_PF', 'Personal File', 'Tampil sebelum Kontrak 1. Isinya bisa memuat KTP, KK, dan ijazah'], ['CLIENT_UNDUH_DOK', 'Tombol unduh dokumen', 'Bila dimatikan, dokumen hanya untuk dilihat di layar'], ['CLIENT_SP', 'Riwayat SP', 'Nomor, tingkat, masa berlaku, pelanggaran, dan file SP karyawan aktif']];
 var KELOMPOK_CLIENT = [['Halaman', ['CLIENT_KARYAWAN', 'CLIENT_JADWAL', 'CLIENT_EXCEL']], ['Riwayat', ['CLIENT_RIWAYAT', 'CLIENT_SP']], ['Dokumen', ['FILE_CLIENT', 'CLIENT_PF', 'CLIENT_UNDUH_DOK']]];
 function drafKonfig() {
@@ -1764,6 +1788,7 @@ function setAkun() {
     '<div class="kartu"><div class="kartu-kepala"><div><h2>Login admin di domain</h2><p>' + (aa.user ? 'Aktif, username ' + esc(aa.user) + '. ' + (aa.terakhir ? 'Terakhir masuk ' + esc(aa.terakhir) : 'Belum pernah dipakai masuk') : 'Belum aktif') + '</p></div></div><div class="kartu-isi">' + ('<div class="form" id="formAdmin"><label>Username admin<input type="text" data-k="user" value="' + esc(aa.user) + '" autocomplete="off"></label>' + (diDomain ? '<label>Password sekarang<input type="password" data-k="sandiLama" autocomplete="current-password"></label>' : '') + '<label>Password baru<input type="password" data-k="sandi" autocomplete="new-password"><span class="bantu">Minimal 10 karakter, berbeda dari akun client</span></label></div><div class="aksi-bawah">' + (aa.user && !diDomain ? '<button class="btn sek" data-act="matikanAdmin">Matikan</button>' : '') + '<button class="btn" data-act="simpanAdmin">' + (aa.user ? 'Ganti akun admin' : 'Aktifkan') + '</button></div>') + '</div></div>';
 }
 var PERUBAHAN = [
+  ['V4.7', 'SP dari Drive', '29 Desember 2026', ['Folder scan SP di Google Drive diperiksa otomatis saat aplikasi dibuka. Bila ada SP yang belum tercatat, muncul pemberitahuan', 'Karyawan, tingkat, dan masa berlaku SP dibaca dari nama file, lalu dipasangkan dengan suratnya. SP yang belum ada di aplikasi bisa langsung dicatat', 'Folder scan SP bisa diganti di Pengaturan, bagian Folder dan template']],
   ['V4.6', 'Verifikasi SP', '29 Desember 2026', ['Menu baru SP Bertanda Tangan. Surat dihitung terverifikasi setelah scan yang sudah ditandatangani diunggah', 'Scan SP yang salah bisa diganti atau dilepas', 'Personal File bisa diubah, diganti filenya, atau dihapus langsung dari riwayat kontrak dan dari tampilan dokumennya', 'Pencarian nama dan Audit Drive ikut membaca folder PKWT global', 'File yang salah nama, salah folder, atau masih di luar folder Matahari Gordyn bisa dibereskan beberapa sekaligus dari Audit Drive']],
   ['V4.5', 'Salin File Global', '27 Desember 2026', ['File dari folder PKWT global disalin ke folder KONTRAK sesuai nomornya, file aslinya tidak diubah', 'File di folder Matahari Gordyn yang salah nama atau salah folder langsung dipindah dan diganti nama', 'Tautan file yang masih terpasang di kontrak lain bisa langsung dipindahkan ke kontrak yang benar', 'Audit Drive menunjukkan file yang salah folder dan punya tombol Samakan file']],
   ['V4.4', 'Surat Penarikan', '27 Desember 2026', ['Surat penarikan bisa dibuat dari menu Surat Peringatan, untuk satu atau beberapa karyawan', 'Riwayat perubahan ini ditambahkan di Pengaturan', 'Angka persen di layar muat ditampilkan lagi', 'Nama Spv. Operasional di SP terisi otomatis dan bisa diganti di Folder dan template', 'Template surat bisa dibuka langsung dari Folder dan template']],
@@ -2206,7 +2231,40 @@ function scanSurat(x) {
 }
 function suratTtd() { return semuaSp().filter(function (x) { return x.sumber !== 'Dokumen' && !/^SEMENTARA/.test(x.id); }); }
 function menungguTtd() { return suratTtd().filter(function (x) { return !x.file; }); }
-var SCAN = { n: 0, baris: [], tab: 'tunggu' };
+var SCAN = { n: 0, baris: [], tab: 'tunggu', temuan: [], dobel: [], abai: [], proses: {}, nanti: {}, info: null, galat: '', jalan: false, waktu: 0 };
+function cekSp(tangan) {
+  if (SCAN.jalan) return; SCAN.jalan = true; if (S.hal === 'spttd') gambarUlang();
+  panggilDiam('cariSp', {}).then(function (h) { SCAN.temuan = h.file; SCAN.info = h; SCAN.galat = ''; }, function (e) { SCAN.galat = e.message; }).then(function () {
+    SCAN.jalan = false; SCAN.waktu = Date.now(); serapSp(); gambarMenu(daftarReminder()); if (S.hal === 'spttd') gambarUlang(); else renderLatar();
+    if (tangan) toast(SCAN.galat ? 'Folder SP tidak terbaca. ' + SCAN.galat : temuanSp().length ? temuanSp().length + ' scan SP ditemukan di folder' : 'Tidak ada scan SP baru di folder', !!SCAN.galat);
+  });
+}
+function temuanSp() { return SCAN.baris.filter(function (b) { return b.drive; }); }
+function serapSp() {
+  var ada = {}, abai = {}, lama = {}, lain = SCAN.baris.filter(function (b) { return !b.drive; }), pegang = [];
+  S.d.sp.concat(S.d.dokumen).forEach(function (x) { ada[x['File ID'] || idFile_(x['File URL'] || '') || '-'] = true; }); (S.d.abai || []).forEach(function (x) { abai[x['File ID']] = true; });
+  temuanSp().forEach(function (b) { lama[b.drive.id] = b; });
+  var bebas = SCAN.temuan.filter(function (f) { return !ada[f.id] && !SCAN.proses[f.id]; }); SCAN.abai = bebas.filter(function (f) { return abai[f.id]; }); bebas = bebas.filter(function (f) { return !abai[f.id]; });
+  bebas.forEach(function (f) { if (lama[f.id] && lama[f.id].sentuh) pegang.push(lama[f.id].id); }); lain.forEach(function (b) { if (b.id) pegang.push(b.id); });
+  SCAN.dobel = [];
+  SCAN.baris = lain.concat(cocokkanSp_(bebas, S.ix, semuaSp(), pegang).map(function (r) {
+    var b = lama[r.file.id] || { n: ++SCAN.n, drive: r.file, nama: r.file.name, id: '' }; b.hasil = r;
+    if (!b.sentuh) { b.id = r.status === 'cocok' ? r.id : r.status === 'baru' ? 'BARU' : ''; if (r.status === 'dobel') { SCAN.dobel.push(r.file); return null; } }
+    return b;
+  }).filter(Boolean));
+}
+function sebutTemuan(b) { var r = b.hasil, j = r.tarik ? 'Surat Penarikan' : r.tingkat ? 'SP ' + r.tingkat : ''; return r.idKar && j ? j + ' ' + nama(r.idKar) : b.nama; }
+function kotakSp() {
+  var l = temuanSp().filter(function (b) { return !SCAN.nanti[b.drive.id]; }); if (!l.length || S.hal === 'spttd') return '';
+  return '<div class="tawaran" role="status"><b>' + l.length + ' SP ditemukan di folder Drive</b>' + l.slice(0, 3).map(function (b) { return esc(sebutTemuan(b)); }).join('<br>') + (l.length > 3 ? '<br>dan ' + (l.length - 3) + ' lagi' : '') + '<div><button class="btn sek kecil" data-act="nantiSp">Nanti</button><button class="btn kecil" data-act="hal" data-h="spttd">Periksa</button></div></div>';
+}
+function imporDariTemuan(b) { var r = b.hasil; return barisImpor({ idKar: r.idKar, Tingkat: r.tingkat ? String(r.tingkat) : '', tgl: r.tgl, sampai: r.sampai, url: b.drive.url, drive: b.drive }); }
+function kotakFolderSp() {
+  var i = SCAN.info, id = S.d.pengaturan.FOLDER_SP_ID;
+  return '<div class="kartu mb folder-sp"><div class="teks"><b>Folder scan SP di Google Drive</b><p class="redup kecil">' + (SCAN.jalan ? '<i class="putar mini"></i> Memeriksa folder' : SCAN.galat ? '<span class="beda">Folder tidak terbaca. ' + esc(SCAN.galat) + '</span>' : i ? i.jumlah + ' file di folder, diperiksa pukul ' + esc(i.waktu.slice(11, 16).replace(':', '.')) + '. ' + (temuanSp().length ? temuanSp().length + ' belum dicatat' : 'Semua sudah tercatat') + (i.sebagian ? '. Baru sebagian yang terbaca karena isinya terlalu banyak' : '') : 'Belum diperiksa') + '</p>' +
+    (SCAN.dobel.length ? '<p class="redup kecil">Suratnya sudah punya scan lain: ' + SCAN.dobel.map(function (f) { return esc(f.name); }).join(', ') + '</p>' : '') + SCAN.abai.map(function (f) { return '<p class="redup kecil">Tidak digunakan: ' + esc(f.name) + ' <button class="tautan" data-act="abaiScan" data-id="' + esc(f.id) + '" data-batal="1" aria-label="Kembalikan ' + esc(f.name) + '">Kembalikan</button></p>'; }).join('') +
+    '</div><div class="folder-aksi"><a class="btn sek" href="https:\/\/drive.google.com/drive/folders/' + esc(id) + '" target="_blank" rel="noopener">Buka folder</a><button class="btn sek" data-act="cekSp"' + (SCAN.jalan ? ' disabled' : '') + '>Periksa lagi</button></div></div>';
+}
 function tebakScan(namaFile) {
   var s = namaFile.replace(/\.[a-z]+$/i, ''), rapi = ' ' + normNama_(s.replace(/[_\-]+/g, ' ')) + ' ', m = s.match(/SP[\s_-]*([123])(?!\d)/i), tarik = /penarikan|internal memo/i.test(s);
   var l = menungguTtd().filter(function (x) { return !x.tunda && !SCAN.baris.some(function (b) { return b.id === x.id; }) && rapi.indexOf(' ' + normNama_(x.nama) + ' ') >= 0 && (!m || x.tingkat === +m[1]) && (!tarik || x.tarik); });
@@ -2214,22 +2272,23 @@ function tebakScan(namaFile) {
   return l.length === 1 ? l[0].id : '';
 }
 function terimaScan(daftar) {
-  Array.prototype.slice.call(daftar || []).forEach(function (f) { if (berkasBoleh(f)) SCAN.baris.push({ n: ++SCAN.n, file: f, id: tebakScan(f.name) }); });
+  Array.prototype.slice.call(daftar || []).forEach(function (f) { if (berkasBoleh(f)) SCAN.baris.push({ n: ++SCAN.n, file: f, nama: f.name, id: tebakScan(f.name) }); });
   gambarUlang();
 }
-function opScan(sp, f) {
-  var op = opImpor({ idSp: sp.id, sumber: sp.sumber, idKar: sp.idKar, Tingkat: sp.tarik ? PENARIKAN : sp.tingkat, tgl: sp.tgl, sampai: sp.sampai, nomor: sp.nomor, pelanggaran: sp.pelanggaran, catatan: sp.catatan, file: f });
+function opScan(sp, f, drive) {
+  var op = opImpor({ idSp: sp.id, sumber: sp.sumber, idKar: sp.idKar, Tingkat: sp.tarik ? PENARIKAN : sp.tingkat, tgl: sp.tgl, sampai: sp.sampai, nomor: sp.nomor, pelanggaran: sp.pelanggaran, catatan: sp.catatan, file: f, drive: drive, url: drive ? drive.url : '' });
   op.ok = function () { toast(sp.jenis + ' ' + sp.nama + ' terverifikasi'); }; op.buka = function () { AKSI.hal({ h: 'spttd' }); }; return op;
 }
 function kotakScan() {
   var l = SCAN.baris, tunggu = menungguTtd().filter(function (x) { return !x.tunda; }), siap = l.filter(function (b) { return b.id; }).length; if (!l.length) return '';
-  return '<div class="kartu mb"><div class="kartu-kepala"><div><h2>Pasangkan scan dengan suratnya</h2><p>Belum disimpan. Pastikan surat yang dipilih sesuai dengan isi scan.</p></div></div><ul class="pasang-scan">' + l.map(function (b) {
-    return '<li><span class="ps-file">' + esc(b.file.name) + '</span><select id="sc-' + b.n + '" data-scan="' + b.n + '" aria-label="Surat untuk ' + esc(b.file.name) + '">' + opsi([['', tunggu.length ? 'Pilih surat' : 'Tidak ada surat yang menunggu']].concat(tunggu.filter(function (x) { return x.id === b.id || !l.some(function (y) { return y.id === x.id; }); }).map(function (x) { return [x.id, x.jenis + ' ' + x.nama + ', ' + tgl(x.tgl) + (x.nomor ? ', ' + x.nomor.split('/')[0] : '')]; })), b.id) + '</select><span class="ps-aksi"><button class="btn sek kecil" data-act="lihatScan" data-n="' + b.n + '" aria-label="Lihat ' + esc(b.file.name) + '">' + ikon('mata', 16) + 'Lihat</button><button class="btn sek kecil" data-act="buangScan" data-n="' + b.n + '" aria-label="Keluarkan ' + esc(b.file.name) + '">Keluarkan</button></span></li>';
+  return '<div class="kartu mb"><div class="kartu-kepala"><div><h2>Pasangkan scan dengan suratnya</h2><p>Belum disimpan. Karyawan dan tanggal dibaca dari nama file, jadi pastikan sesuai dengan isi scan.</p></div></div><ul class="pasang-scan">' + l.map(function (b) {
+    var r = b.hasil, lengkap = r && r.status !== 'cocok' && !r.tarik && r.idKar && r.tingkat && r.tgl && r.sampai;
+    return '<li><span class="ps-file">' + esc(b.nama) + (r ? '<small>' + (b.id === 'BARU' ? 'Di folder Drive. Belum ada di aplikasi, dicatat sebagai SP baru' : b.id ? 'Di folder Drive' : !r.idKar ? 'Di folder Drive. Karyawannya tidak dikenali' : 'Di folder Drive. Suratnya belum bisa ditentukan') + '</small>' : '') + '</span><select id="sc-' + b.n + '" data-scan="' + b.n + '" aria-label="Surat untuk ' + esc(b.nama) + '">' + opsi([['', tunggu.length ? 'Pilih surat' : 'Tidak ada surat yang menunggu']].concat(tunggu.filter(function (x) { return x.id === b.id || !l.some(function (y) { return y.id === x.id; }); }).map(function (x) { return [x.id, x.jenis + ' ' + x.nama + ', ' + tgl(x.tgl) + (x.nomor ? ', ' + x.nomor.split('/')[0] : '')]; })).concat(lengkap ? [['BARU', 'SP baru: SP ' + r.tingkat + ' ' + nama(r.idKar) + ', ' + tgl(r.tgl)]] : []), b.id) + '</select><span class="ps-aksi"><button class="btn sek kecil" data-act="lihatScan" data-n="' + b.n + '" aria-label="Lihat ' + esc(b.nama) + '">' + ikon('mata', 16) + 'Lihat</button>' + (r && !b.id && !r.tarik ? '<button class="btn sek kecil" data-act="lengkapiScan" data-n="' + b.n + '" aria-label="Isi data ' + esc(b.nama) + '">Isi data</button>' : '') + (r ? '<button class="btn sek kecil" data-act="abaiScan" data-id="' + esc(b.drive.id) + '" aria-label="Tandai tidak digunakan ' + esc(b.nama) + '">Tidak digunakan</button>' : '<button class="btn sek kecil" data-act="buangScan" data-n="' + b.n + '" aria-label="Keluarkan ' + esc(b.nama) + '">Keluarkan</button>') + '</span></li>';
   }).join('') + '</ul><div class="aksi-bawah scan-simpan"><button class="btn" data-act="simpanScan"' + (siap ? '' : ' disabled') + '>Simpan ' + (siap ? siap + ' ' : '') + 'scan</button></div></div>';
 }
 HAL.spttd = function () {
   var semua = suratTtd(), tunggu = semua.filter(function (x) { return !x.file; }), sah = semua.filter(function (x) { return x.file; }), t = SCAN.tab, l = (t === 'sah' ? sah : tunggu).filter(function (x) { return cocokQ([x.nama, x.nomor, x.jenis].join(' ')); });
-  var h = '<label class="jatuh mb" id="jatuhTtd"><input type="file" id="fileTtd" multiple accept=".pdf,.jpg,.jpeg,.png">' + ikon('unggah', 26) + '<b>Pilih scan surat yang sudah ditandatangani</b><span>atau seret ke sini, bisa beberapa sekaligus. Surat dihitung terverifikasi setelah scan-nya tersimpan.</span></label>' + kotakScan();
+  var h = '<label class="jatuh mb" id="jatuhTtd"><input type="file" id="fileTtd" multiple accept=".pdf,.jpg,.jpeg,.png">' + ikon('unggah', 26) + '<b>Pilih scan surat yang sudah ditandatangani</b><span>atau seret ke sini, bisa beberapa sekaligus. Surat dihitung terverifikasi setelah scan-nya tersimpan.</span></label>' + kotakFolderSp() + kotakScan();
   h += '<div class="alat"><div class="seg" role="tablist">' + [['tunggu', 'Menunggu tanda tangan', tunggu.length], ['sah', 'Terverifikasi', sah.length]].map(function (x) { return '<button role="tab" aria-selected="' + (t === x[0]) + '" class="' + (t === x[0] ? 'aktif' : '') + '" data-act="tabScan" data-k="' + x[0] + '">' + x[1] + '<span class="n">' + x[2] + '</span></button>'; }).join('') + '</div></div><div class="alat">' + cariBox('Cari nama atau nomor...') + '</div>';
   if (!l.length) return h + '<div class="kartu"><div class="kosong"><b>' + (S.f.q ? 'Tidak ada yang cocok' : t === 'sah' ? 'Belum ada surat yang terverifikasi' : semua.length ? 'Semua surat sudah terverifikasi' : 'Belum ada surat') + '</b>' + (semua.length || S.f.q ? '' : 'Surat dibuat di menu Surat Peringatan.') + '</div></div>';
   return h + '<div class="kartu tabel tabel-tumpuk"><table><thead><tr><th>Karyawan</th><th>Surat</th><th>Tanggal surat</th><th>Surat asli</th><th>Scan bertanda tangan</th><th></th></tr></thead><tbody>' + l.map(function (x) {
@@ -2311,8 +2370,8 @@ function barisImpor(o) { return Object.assign({ n: ++IMPOR.n, idKar: '', Tingkat
 function imporBerkas(daftar) {
   Array.prototype.slice.call(daftar || []).forEach(function (f) {
     if (!berkasBoleh(f)) return;
-    var s = f.name.replace(/\.[a-z]+$/i, ''), m = s.match(/\bSP\s*[-_]?\s*([123])\b/i), u = uraiNamaFile_(f.name), orang = u.tipe === 'SP' && u.nama ? u.nama : s.replace(/\bSP\s*[-_]?\s*[123]?\b/ig, ' ').replace(/[_\-]+/g, ' ').replace(/[^A-Za-z.' ]/g, ' ').replace(/\s+/g, ' ').trim(), p = u.periode;
-    IMPOR.baris.push(barisImpor({ file: f, idKar: cariId_(S.ix, orang, orang) || cariMirip_(S.ix, orang) || IMPOR.idKar || '', Tingkat: m ? m[1] : '', tgl: p ? p.mulai : '', sampai: p ? p.selesai : '' }));
+    var u = bacaNamaSp_(f.name);
+    IMPOR.baris.push(barisImpor({ file: f, idKar: cariId_(S.ix, u.orang, u.orang) || cariMirip_(S.ix, u.orang) || IMPOR.idKar || '', Tingkat: u.tingkat ? String(u.tingkat) : '', tgl: u.tgl, sampai: u.sampai }));
   });
   gambarImpor();
 }
@@ -2322,7 +2381,7 @@ function gambarImpor(awal) {
   dialogBadan('<h2>' + (ubah ? 'Ubah SP' : 'Impor SP lama') + '</h2>' + (ubah ? '' : '<p>Untuk SP yang sudah terbit sebelum aplikasi ini. Nama dan tingkat SP dibaca dari nama file, misalnya "SP1 - Nama.pdf".</p>') + '<div class="dialog-isi">' +
     (ubah ? '' : '<label class="jatuh" id="jatuhSp">' + ikon('unggah', 24) + '<b>Pilih file SP atau seret ke sini</b><span>PDF, JPG, atau PNG. Bisa beberapa file sekaligus.</span><input type="file" id="fileSp" accept=".pdf,.jpg,.jpeg,.png" multiple></label><p class="tanpa-file"><button class="tautan" data-act="imTambah">Tambah SP tanpa file</button></p>') +
     l.map(function (b) {
-      var a = function (k) { return 'id="im-' + b.n + '-' + k + '" data-im="' + k + '" data-n="' + b.n + '"'; }, kr = kurangImpor(b), berkas = b.file ? b.file.name : b.idFile ? 'File sudah ada di Drive' : 'Tanpa file';
+      var a = function (k) { return 'id="im-' + b.n + '-' + k + '" data-im="' + k + '" data-n="' + b.n + '"'; }, kr = kurangImpor(b), berkas = b.file ? b.file.name : b.drive ? b.drive.name : b.idFile ? 'File sudah ada di Drive' : 'Tanpa file';
       return '<fieldset class="baris-impor"><legend>' + esc(berkas) + (ubah ? '' : ' <button class="tautan" data-act="imBuang" data-n="' + b.n + '" aria-label="Keluarkan ' + esc(berkas) + ' dari daftar">Keluarkan</button>') + '</legend><div class="form"><label>Karyawan' + (ubah ? '<input type="text" value="' + esc(nama(b.idKar)) + '" readonly>' : pilihKaryawan(b.idKar, a('idKar'), true)) + '</label><label>SP ke<select ' + a('Tingkat') + '>' + opsi([['', 'Pilih'], ['1', 'SP 1'], ['2', 'SP 2'], ['3', 'SP 3']], String(b.Tingkat)) + '</select></label><label>Tanggal surat<input type="date" max="2100-12-31" ' + a('tgl') + ' value="' + esc(b.tgl) + '"></label><label>Berlaku sampai<input type="date" max="2100-12-31" ' + a('sampai') + ' value="' + esc(b.sampai) + '"></label><label class="lebar">Nomor surat<input type="text" ' + a('nomor') + ' value="' + esc(b.nomor) + '" placeholder="Boleh kosong"></label><label class="lebar">Pelanggaran<input type="text" ' + a('pelanggaran') + ' value="' + esc(b.pelanggaran) + '" placeholder="Boleh kosong"></label>' +
         (b.file ? '' : '<label class="lebar">Tautan file di Google Drive<input type="url" ' + a('url') + ' value="' + esc(b.url) + '" placeholder="' + (b.idFile ? 'Isi hanya untuk mengganti file' : 'Boleh kosong') + '"></label>') + '</div>' + (kr.length && (b.sentuh || b.idKar) ? '<p class="kurang">' + esc(kr.join(', ')) + '</p>' : '') + '</fieldset>';
     }).join('') + '</div><p class="kurang" id="dialogGalat" role="alert"></p><div class="aksi-bawah"><button class="btn sek" data-act="tutupDialog">Batal</button><button class="btn" data-act="simpanImpor"' + (siap ? '' : ' disabled') + '>' + (ubah ? 'Simpan perubahan' : 'Simpan ' + (siap ? siap + ' ' : '') + 'SP') + '</button></div>', awal);
@@ -2335,10 +2394,12 @@ function isiImpor(t) {
 }
 function opImpor(b) {
   var sebut = jenisSp_(tingkat_(b.Tingkat)) + ' ' + nama(b.idKar), x = { 'ID SP': b.idSp || '', 'ID Karyawan': b.idKar, Tingkat: tingkat_(b.Tingkat), 'Tgl Surat': b.tgl, 'Berlaku Sampai': b.sampai, Nomor: b.nomor, Pelanggaran: b.pelanggaran, Catatan: b.catatan }, data = { sp: x }; if (b.url && !b.file) data.fileUrl = b.url;
-  return opSurat('simpanSp', data, sebut, Object.assign({ Sumber: b.sumber || 'Impor' }, x), {
+  var op = opSurat('simpanSp', data, sebut, Object.assign({ Sumber: b.sumber || 'Impor' }, x), {
     siap: b.file ? function () { return ambilIsi({ file: b.file, nama: b.file.name }).then(function (isi) { return Object.assign({ file: { nama: b.file.name, mime: isi.mime, data: bytesKeBase64(isi.bytes) } }, data); }); } : null,
     ok: function () { toast(sebut + ' tersimpan'); }, buka: function () { S.hal = 'sp'; render(); if (b.sumber === 'Dibuat') return; IMPOR = { n: IMPOR.n, baris: [b], ubah: !!b.idSp }; gambarImpor(true); }
   });
+  if (b.drive) { SCAN.proses[b.drive.id] = true; op.batal = function () { delete SCAN.proses[b.drive.id]; }; }
+  return op;
 }
 HAL.tampilan = function () {
   var o = S.kf = S.kf || drafKonfig(), url = window.MG_API ? 'client.html?pratinjau=1' : S.d.urlApp ? S.d.urlApp + '?page=client' : '#';
@@ -2744,6 +2805,7 @@ function segarAdmin(tangan) {
     var sama = JSON.stringify(d) === JSON.stringify(S.dasar);
     if (!sama) { S.dasar = d; segarkan(true); }
     if (tangan || tanpaKontrak().some(function (id) { return !DRIVE.kosong[id]; })) cekDrive();
+    if (tangan || Date.now() - SCAN.waktu > 600000) cekSp();
     if (tangan) toast(sama ? 'Data sudah yang terbaru' : 'Data terbaru sudah ditampilkan');
     return true;
   }).catch(function (e) { if (tangan) toast('Data belum bisa diperbarui. ' + e.message, true); throw e; });
@@ -4000,11 +4062,18 @@ var AKSI = {
     siap.forEach(function (b) { latar(opImpor(b)); }); IMPOR.baris = sisa; if (sisa.length) gambarImpor(); else tutupDialog();
   },
   tabScan: function (d) { SCAN.tab = d.k; render(); var b = document.querySelector('[data-act=tabScan][data-k="' + d.k + '"]'); if (b) b.focus(); },
+  cekSp: function () { cekSp(true); },
+  nantiSp: function () { temuanSp().forEach(function (b) { SCAN.nanti[b.drive.id] = true; }); renderLatar(); },
+  lengkapiScan: function (d) { var b = temuanSp().filter(function (x) { return x.n === +d.n; })[0]; if (!b) return; IMPOR = { n: IMPOR.n, baris: [], ubah: false }; IMPOR.baris.push(imporDariTemuan(b)); gambarImpor(true); },
+  abaiScan: function (d) {
+    var f = SCAN.temuan.filter(function (x) { return x.id === d.id; })[0], batal = !!d.batal; if (!f) return;
+    latar(opKecil('abaikanFile', { file: [{ id: f.id, name: f.name, idKar: '' }], batal: batal }, 'Tanda ' + f.name, function (y) { y.abai = (y.abai || []).filter(function (x) { return x['File ID'] !== f.id; }).concat(batal ? [] : [{ 'File ID': f.id, 'Nama File': f.name, 'ID Karyawan': '' }]); }, batal ? 'File dikembalikan ke daftar' : 'File ditandai tidak digunakan. File di Drive tidak diubah', function () { AKSI.hal({ h: 'spttd' }); }));
+  },
   buangScan: function (d) { SCAN.baris = SCAN.baris.filter(function (b) { return b.n !== +d.n; }); gambarUlang(); },
-  lihatScan: function (d) { var b = SCAN.baris.filter(function (x) { return x.n === +d.n; })[0]; if (b) bukaRuang({ mode: 'lihat', judul: b.file.name, idKar: '', berkas: { file: b.file, nama: b.file.name }, form: {} }); },
+  lihatScan: function (d) { var b = SCAN.baris.filter(function (x) { return x.n === +d.n; })[0]; if (b) bukaRuang({ mode: 'lihat', judul: b.nama, idKar: '', berkas: b.drive ? { id: b.drive.id, url: b.drive.url, nama: b.nama } : { file: b.file, nama: b.nama }, form: {} }); },
   simpanScan: function () {
     var siap = SCAN.baris.filter(function (b) { return b.id; }); if (!siap.length) return; SCAN.baris = SCAN.baris.filter(function (b) { return !b.id; });
-    siap.forEach(function (b) { var sp = suratTtd().filter(function (x) { return x.id === b.id; })[0]; if (sp) latar(opScan(sp, b.file)); });
+    siap.map(function (b) { if (b.id === 'BARU') return opImpor(imporDariTemuan(b)); var sp = suratTtd().filter(function (x) { return x.id === b.id; })[0]; return sp && opScan(sp, b.file, b.drive); }).forEach(function (op) { if (op) latar(op); });
   },
   lepasScan: function (d) {
     var x = suratTtd().filter(function (y) { return y.id === d.id; })[0]; if (!x || !confirm('Lepas scan ini dari ' + x.jenis + ' ' + x.nama + '? Suratnya kembali menunggu tanda tangan. File scan di Google Drive tidak dihapus.')) return;
@@ -4057,7 +4126,7 @@ document.addEventListener('change', function (e) {
   if (t.id === 'bkAsal') { var ka = kontrakById(t.value), wf = el('formBk'); if (ka) { wf.querySelector('[data-k=Nomor]').value = nomorAsal(ka); wf.querySelector('[data-k=Selesai]').value = akhirDurasi_(ka.Selesai, durasiBuat()); } return; }
   if (t.dataset.so) { isiOrangSp(t); return; }
   if (t.id === 'fileTtd') { terimaScan(t.files); if (el('fileTtd')) el('fileTtd').value = ''; return; }
-  if (t.dataset.scan) { var bs = SCAN.baris.filter(function (x) { return x.n === +t.dataset.scan; })[0]; if (bs) bs.id = t.value; setTimeout(gambarUlang, 0); return; }
+  if (t.dataset.scan) { var bs = SCAN.baris.filter(function (x) { return x.n === +t.dataset.scan; })[0]; if (bs) { bs.id = t.value; bs.sentuh = true; } setTimeout(gambarUlang, 0); return; }
   if (t.id === 'smSemua' || t.classList.contains('sm-pilih')) { var sm = document.querySelectorAll('.sm-pilih'), ns; if (t.id === 'smSemua') sm.forEach(function (x) { x.checked = t.checked; }); ns = document.querySelectorAll('.sm-pilih:checked').length; el('smSemua').checked = ns === sm.length; el('smKerja').disabled = !ns; el('smKerja').textContent = 'Kerjakan ' + ns + ' file'; return; }
   if (t.id === 'fileSp') { imporBerkas(t.files); return; }
   if (t.id === 'fileScan') {
@@ -4138,7 +4207,7 @@ else panggil('muat', {}, function (d) {
     toast('Data otomatis disalin dari sheet: ' + o.ringkas.aktif + ' aktif, ' + o.ringkas.nonaktif + ' nonaktif, ' + o.ringkas.kontrak + ' kontrak.');
   }
   try { pakaiData(d); } finally { TIRAI.selesai(); }
-  S.versiAwal = d.versi; segarMulai(segarAdmin); DRIVE.segar = Date.now(); setTimeout(cekDrive, 1500);
+  S.versiAwal = d.versi; segarMulai(segarAdmin); DRIVE.segar = Date.now(); setTimeout(cekDrive, 1500); setTimeout(cekSp, 1800);
 }, 'Memuat database');
 </script>
 </body>
